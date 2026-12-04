@@ -123,7 +123,7 @@ Code map: `index.html` (all screens and dialogs), `css/styles.css`, `js/*.js` (o
 
 ## 6. Credentials
 
-Passwords are **not** stored in this repo. The test logins are in the gitignored local file `.test-credentials.md` on the owner's machine, and the owner will give them to you directly. Never paste a password, API key or token into a committed file, a Firestore document, or a chat that is not the owner's.
+You need a test login (email + password) to use the test account. **The password will be provided to you by the owner** — ask for it if you don't have it. Never paste a password, API key or token into a committed file, a Firestore document, or a chat that is not the owner's.
 
 ## 7. If you are changing the app's code (not just data)
 
