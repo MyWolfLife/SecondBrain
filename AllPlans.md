@@ -12,6 +12,7 @@ Plan docs below contain design rationale, phased implementation notes, and archi
 
 | File | What it covers |
 |------|---------------|
+| `README.md` | Start-here doc for any new project/person/AI: what the app is, per-user data, how sharing works, how to read/write shared data in a test account, doc map |
 | `MyLife-Functional-Spec.md` | Full functional spec for the entire app — source of truth for all built features |
 | `AppHelp.md` | In-app help content for every screen — source of truth for what the UI does |
 | `CLAUDE.md` | Developer instructions, required behaviors, coding conventions |
