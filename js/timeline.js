@@ -209,7 +209,10 @@ async function _tlLoad() {
         foreign ? _tlSharedMemoryDocs() : memCol('memories').get(),      // mine (incl. ones I have shared), or the owner's memories shared with me
         foreign ? Promise.resolve() : _tlLoadBirthday()
     ]);
-    if (foreign) _tlBirth = null;
+    // Ages: my own timeline uses my Me contact's birthday. Someone else's uses THEIR birthday, which the
+    // owner's app keeps on the share document (sharetimeline.js tlsSyncBirthday) so the viewer needs no contact access.
+    if (foreign) _tlBirth = (window.tlShareData && window.tlShareData.birthday) || null;
+    else tlsSyncBirthday();
     _tlEvents = results[0].docs.map(function(d) { var e = d.data(); e.id = d.id; return e; });
     _tlMemories = results[1].docs.map(function(d) {
         var m = d.data();

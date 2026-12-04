@@ -1972,7 +1972,7 @@ The status cycles Active -> Managed -> Resolved -> Active. Tap the status badge 
 - **Share…** shares your whole timeline (every event, not single ones) with a group — **View only** or **Can edit**. Use it to let someone add events for you. Memories are not part of it. A backup file downloads first
 - Memories are shared separately (Thoughts → Memories). On a shared timeline, a person sees your memories only if you also shared those memories with them
 - When you tap **Stop sharing** (the button is **Sharing…** while shared), every event — including the ones the other person added — moves back to your own private timeline. You keep everything
-- If someone shared their timeline with you, a menu at the top lets you switch between **My timeline** and theirs. On theirs, you see only the memories they shared with you, no ages show, and **View only** means you can look but not change anything
+- If someone shared their timeline with you, a menu at the top lets you switch between **My timeline** and theirs. On theirs, you see only the memories they shared with you, and the ages are theirs (from their birthday, which is shared along with their timeline), and **View only** means you can look but not change anything
 
 ---
 

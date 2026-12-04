@@ -5,7 +5,8 @@
 // The typical use: someone else enters events for me, then I stop sharing and every event —
 // including the ones they added — is back in my private data, owned by me.
 //
-//   shares/{shareId}: kind 'timeline', title 'Timeline', shareGroups, viewerUids, editorUids, names, ownerUid
+//   shares/{shareId}: kind 'timeline', title 'Timeline', shareGroups, viewerUids, editorUids, names, ownerUid,
+//                     birthday {year,month,day}|null  (the owner's, so viewers see the owner's age on each event)
 //   shares/{shareId}/timelineEvents/{id}   the events (same IDs as private)
 //
 // Same method as the Yard and "all memories": backup file → create the share → copy with the same
@@ -86,6 +87,21 @@ function tlIsOwner() { return window.tlRole === 'owner'; }
 /** True when I am looking at someone else's timeline. */
 function tlIsForeign() { return window.tlRole !== 'owner'; }
 
+/**
+ * Owner only: keep my birthday {year, month, day} on the share document so people viewing my shared
+ * timeline can show MY age on each event. Runs after _tlBirth is loaded; writes only when it changed.
+ */
+async function tlsSyncBirthday() {
+    if (!_tlsOwn || !tlIsOwner()) return;
+    var want = _tlBirth || null;
+    if (JSON.stringify(want) === JSON.stringify(_tlsOwn.data.birthday || null)) return;
+    try {
+        await topCol('shares').doc(_tlsOwn.id).update({ birthday: want });
+        _tlsOwn.data.birthday = want;
+        window.tlShareData = _tlsOwn.data;
+    } catch (err) { console.error('tlsSyncBirthday failed:', err); }
+}
+
 /** Add who/when stamps when the event lives in a share; a plain createdAt for private ones. */
 function tlStamp(data, isNew) {
     if (window.tlShareId) return shStamp(data, isNew);
@@ -152,8 +168,9 @@ async function tlsShare(shareGroups) {
     var created = false;
     try {
         _shProgress('Creating the shared area…');
+        await _tlLoadBirthday();                       // my birthday travels on the share so viewers can show my age
         await topCol('shares').doc(shareId).set({      // its own write first: the rules read this document
-            ownerUid: me, kind: 'timeline', title: 'Timeline',
+            ownerUid: me, kind: 'timeline', title: 'Timeline', birthday: _tlBirth || null,
             shareGroups: shareGroups, viewerUids: flat.viewerUids, editorUids: flat.editorUids, names: flat.names,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
