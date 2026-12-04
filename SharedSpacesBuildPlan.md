@@ -83,6 +83,6 @@ Rules are tested once deployed with the two accounts: each must be refused when 
 
 1. ~~**Current rules.**~~ Done 2026-10-26: pasted and carried into `firestore.rules` unchanged.
 5. ~~**Legacy flat collections.**~~ Checked 2026-10-26 by the user (console snippet): all 20 old collections are empty, and the code only uses `sharedDevNotes` outside `userCol()`. The legacy rule lines are dropped from `firestore.rules`, so those paths become locked when it is deployed. Nothing to delete.
-2. ~~**Second test account.**~~ Done 2026-10-26: `testgator@gmail.com` created by the user; login saved in memory and the gitignored `.test-credentials.md`.
+2. ~~**Second test account.**~~ Done 2026-10-26: a second test account created by the user; login saved in memory and the gitignored `.test-credentials.md`.
 3. ~~**Who can make groups.**~~ Decided 2026-10-26: **everyone** can make groups and share their own things. Groups belong to their creator.
 4. ~~**Rules for a custom-Firebase user.**~~ Sharing only works between accounts in the **same Firebase project** (`bishop-62d43`); a person on their own Firebase project can't share with this one. Accepted 2026-10-26: `firestore.rules` is for `bishop-62d43` only.

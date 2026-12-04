@@ -721,7 +721,7 @@ Adding people while writing:
 ## End to End Testing
 
 **Environment:** Preview server at http://localhost:8080  
-**Credentials:** skasputi@pattersoncompanies.com / steve2a2  
+**Credentials:** see `.test-credentials.md`  
 **Resolutions tested:** Desktop (1280×800) and Mobile (375×667)
 
 Confirmation popups are suppressed via `window.confirm = () => true` injected before any destructive action.

@@ -399,7 +399,7 @@ Validates the full Goals feature chain: year management → constants → tracke
 
 ## Prerequisites
 
-- Test account logged in (skasputi@pattersoncompanies.com)
+- Test account logged in (see `.test-credentials.md`)
 - Year 2026 goals doc exists in Firestore with starting weight and constants set
 - At least two tracked exercises configured
 - At least one daily metric record exists in the current month

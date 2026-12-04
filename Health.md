@@ -767,7 +767,7 @@ Build is done in prompted phases — you tell me when to start each one.
 
 > **Scope:** All H1–H6 features. Tests cover CRUD operations, cross-feature links, navigation,
 > edge cases, validation, and responsive layout. Run against the test account
-> (`skasputi@pattersoncompanies.com`) on the local preview server (http://localhost:8080).
+> (see `.test-credentials.md`) on the local preview server (http://localhost:8080).
 
 ---
 

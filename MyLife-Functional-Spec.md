@@ -3802,10 +3802,8 @@ The app has three navigation contexts, each with its own nav bar:
 ## Part 13: Testing
 
 ### Test Account
-The app requires Firebase Auth login. A shared test account is used for local preview server testing:
+The app requires Firebase Auth login. A shared test account is used for local preview server testing. The email and password are **not** in this repo; they are in the gitignored local file `.test-credentials.md` (ask the owner if you don't have it).
 
-- **Email**: `skasputi@pattersoncompanies.com`
-- **Password**: `steve2a2`
 - **Server**: `http://localhost:8080` (Python HTTP server, port 8080)
 
 Credentials are stored locally in `.test-credentials.md` (gitignored — never committed to the repo).
