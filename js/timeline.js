@@ -186,13 +186,27 @@ function _tlEndText(e) {
 
 // ─── Loading ─────────────────────────────────────────────────────────────────
 
+/** On someone else's timeline: only the memories THAT owner has shared with me (all of them or single ones),
+ *  shaped like snapshots so _tlLoad can treat them like my own. Memories they didn't share with me stay hidden. */
+async function _tlSharedMemoryDocs() {
+    var ownerUid = window.tlShareData && window.tlShareData.ownerUid;
+    var docs = [];
+    try {
+        var list = await mmSharedWithMe();      // sharememory.js: every memory shared with me, from any owner
+        list.forEach(function(x) {
+            var w = _mmWithMe[x.shareId];
+            if (w && w.data.ownerUid === ownerUid) docs.push({ id: x.id, data: function() { return x.data; } });
+        });
+    } catch (err) { console.error('Timeline: shared memories not loaded:', err); }
+    return { docs: docs };
+}
+
 async function _tlLoad() {
     await tlReady();                   // which timeline is active: mine, or one shared with me (sharetimeline.js)
     var foreign = tlIsForeign();       // someone else's timeline: no memories, no ages (those are mine)
-    var empty = Promise.resolve({ docs: [] });
     var results = await Promise.all([
         tlCol().get(),
-        foreign ? empty : memCol('memories').get(),      // includes memories I have shared (sharememory.js)
+        foreign ? _tlSharedMemoryDocs() : memCol('memories').get(),      // mine (incl. ones I have shared), or the owner's memories shared with me
         foreign ? Promise.resolve() : _tlLoadBirthday()
     ]);
     if (foreign) _tlBirth = null;

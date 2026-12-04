@@ -1969,9 +1969,10 @@ The status cycles Active -> Managed -> Resolved -> Active. Tap the status badge 
 - Items marked **📖 Memory** come from Thoughts → Memories. Tap one to open that memory. Change them there, not here
 - Memories with no date they can be placed by appear under **No date**
 - A name in teal is a contact. Tap it to open their page
-- **Share…** shares your whole timeline (every event, not single ones) with a group — **View only** or **Can edit**. Use it to let someone add events for you. Your Memories stay private. A backup file downloads first
+- **Share…** shares your whole timeline (every event, not single ones) with a group — **View only** or **Can edit**. Use it to let someone add events for you. Memories are not part of it. A backup file downloads first
+- Memories are shared separately (Thoughts → Memories). On a shared timeline, a person sees your memories only if you also shared those memories with them
 - When you tap **Stop sharing** (the button is **Sharing…** while shared), every event — including the ones the other person added — moves back to your own private timeline. You keep everything
-- If someone shared their timeline with you, a menu at the top lets you switch between **My timeline** and theirs. On theirs, no Memories and no ages show, and **View only** means you can look but not change anything
+- If someone shared their timeline with you, a menu at the top lets you switch between **My timeline** and theirs. On theirs, you see only the memories they shared with you, no ages show, and **View only** means you can look but not change anything
 
 ---
 

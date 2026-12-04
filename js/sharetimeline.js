@@ -20,7 +20,8 @@
 //   window.tlRole       'owner' (also for private) | 'edit' | 'view'
 //   window.tlShareData  the share document's data (names{} for "Added by" labels)
 //
-// Memories are NOT part of the shared timeline: they stay private (Timeline shows them only on my own).
+// Memories are NOT part of the timeline share (they have their own, sharememory.js). On someone's shared
+// timeline you see only the memories that same owner shared with you (timeline.js _tlSharedMemoryDocs).
 // ============================================================
 
 var TL_CHOICE_KEY = 'bishopTimelineChoice';   // per-device convenience: which timeline was last open ('own' or a share ID)
