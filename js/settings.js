@@ -1152,6 +1152,9 @@ async function runBackup() {
         // And the memories I have shared (sharememory.js mmRestoreShared)
         try { var sharedMemories = await mmBackupShared(); if (sharedMemories) dataPayload.sharedMemories = sharedMemories; }
         catch (shErr) { console.error('Backup: shared memories not included:', shErr); }
+        // And the timeline I have shared (sharetimeline.js tlsRestoreShared)
+        try { var sharedTimeline = await tlsBackupShared(); if (sharedTimeline) dataPayload.sharedTimeline = sharedTimeline; }
+        catch (shErr) { console.error('Backup: shared timeline not included:', shErr); }
         // And the thoughts I have shared (sharethought.js thRestoreShared)
         try { var sharedThoughts = await thBackupShared(); if (sharedThoughts) dataPayload.sharedThoughts = sharedThoughts; }
         catch (shErr) { console.error('Backup: shared thoughts not included:', shErr); }
@@ -1597,6 +1600,7 @@ async function runRestore(payload) {
     if (payload.type === 'data'   && payload.sharedChecklists) await clRestoreShared(payload, restoreLog);
     if (payload.type === 'data'   && payload.sharedContacts)   await cxRestoreShared(payload, restoreLog);
     if (payload.type === 'data'   && payload.sharedMemories)   await mmRestoreShared(payload, restoreLog);
+    if (payload.type === 'data'   && payload.sharedTimeline)   await tlsRestoreShared(payload, restoreLog);
     if (payload.type === 'data'   && payload.sharedThoughts)   await thRestoreShared(payload, restoreLog);
     if (payload.type === 'data'   && payload.sharedFinancial)   await finRestoreShared(payload, restoreLog);
     if (payload.type === 'photos' && payload.sharedHousePhotos) await shRestoreSharedHousePhotos(payload, restoreLog);

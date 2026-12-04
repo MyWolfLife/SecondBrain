@@ -2803,8 +2803,17 @@ Age comes from the **Me** contact's Birthday important date (`peopleImportantDat
 ### Sort date
 `sortDate` (YYYY-MM-DD) is the earliest possible date: exact day as entered; month → day 1; season → Spring 3/1, Summer 6/1, Fall 9/1, Winter 12/1; year → 1/1; decade → decade start, + 4 years for Mid, + 7 for Late; range → from-year 1/1.
 
+### Sharing the whole Timeline (`js/sharetimeline.js`)
+- The owner can share the **entire** timeline (never single events) with groups, View only / Can edit — same Shared Spaces engine and dialog as the Yard / all memories. Header button **Share…** (becomes **Sharing…** once shared; owner only). Purpose: someone else enters events for me; when I **Stop sharing**, every event — including the ones they added — moves back to my private timeline and I own it all.
+- Share = `shares/{id}` with `kind: 'timeline'`, events in `shares/{id}/timelineEvents/{sameId}`. Sharing: backup JSON downloads → share created → events copied with the same ids (stamped `createdBy/updatedBy`) → counts checked → private copies deleted; any failure rolls back. Stop sharing is the reverse (backup, copy back, check, delete share). No Firestore rules change (the generic `shares/{id}/{collection}` rules cover it).
+- `timeline.js` reads/writes through `tlCol()` (my private events, or my share's, or a share that was shared with me), after `await tlReady()`. While my timeline is shared, new events I add go into the share. `tlStamp()` adds the who/when stamps (`shStamp`) for events in a share; with Settings → Sharing → **Show who added/modified** on, cards show "Added by … / Changed by …".
+- **Switcher**: if someone shared their timeline with me, a dropdown in the header picks **My timeline** or **Name's timeline (can edit / view only)**; the pick is remembered per device (`bishopTimelineChoice`).
+- **Someone else's timeline**: no Memories rows and no ages (those are mine); the Who box is plain text (my contacts are not linked in, `@` finds nothing; contact links already on an event are kept when edited, shown as plain text). **View only** hides **+ Add Event**, and the event page is read-only (boxes locked, no Save/Delete, **Back**). Editors can add, change and delete events; only the owner shares or stops sharing.
+- **Memories stay private** and never go into the share (my own timeline still shows them while shared).
+- **Backup**: the Data backup gets a `sharedTimeline` key (`tlsBackupShared`); restore puts it back as private events unless the timeline is shared at that moment (`tlsRestoreShared`).
+
 ### Data Model
-`timelineEvents` (per-user `userCol`, in the backup list and storage breakdown): `title`, `category`, `notes`, `precision`, `when{year,month,day,season,decade,part,toYear}`, `approx`, `endYear`, `endMonth`, `ongoing`, `sortDate`, `placeName`, `address{street,city,state,zip}`, `whoText`, `personIds[]`, `createdAt`. Memories are read from the existing `memories` collection (`title`, `dateText`, `sortDate`, `location`).
+`timelineEvents` (per-user `userCol`, or inside the share while shared; in the backup list and storage breakdown): `title`, `category`, `notes`, `precision`, `when{year,month,day,season,decade,part,toYear}`, `approx`, `endYear`, `endMonth`, `ongoing`, `sortDate`, `placeName`, `address{street,city,state,zip}`, `whoText`, `personIds[]`, `createdAt`. Memories are read from the existing `memories` collection (`title`, `dateText`, `sortDate`, `location`).
 
 ---
 

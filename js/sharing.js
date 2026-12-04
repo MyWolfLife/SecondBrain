@@ -1021,6 +1021,11 @@ async function shSubmitShareDialog() {
             await thLoad(true);
             closeModal('shareDialogModal');
             await _thAfterShareChange();
+        } else if (_shDlg.kind === 'timeline') {
+            if (_shDlg.shareId) await shUpdateShareGroups(_shDlg.shareId, choice);
+            else { _shProgress('Starting…'); await tlsShare(choice); }
+            closeModal('shareDialogModal');
+            await _tlsAfterShareChange();
         } else if (_shDlg.kind === 'allMemories') {
             if (_shDlg.shareId) await shUpdateShareGroups(_shDlg.shareId, choice);
             else { _shProgress('Starting…'); await mmShareAll(choice); }
@@ -1163,7 +1168,7 @@ async function shStopSharingFromDialog() {
         _legacyRequireUnlock(function() { shOpenFinanceShareDialog(_shDlg.personId, _shDlg.personName); });
         return;
     }
-    var what = _shDlg.kind === 'yard' ? 'your Yard' : _shDlg.kind === 'house' ? 'your House' : _shDlg.kind === 'credential' ? 'this credential' : _shDlg.kind === 'financialPerson' ? _shDlg.personName : _shDlg.kind === 'budget' ? 'this budget' : _shDlg.kind === 'checklist' ? 'this checklist' : _shDlg.kind === 'contact' ? 'this contact' : _shDlg.kind === 'allContacts' ? 'all your contacts' : _shDlg.kind === 'memory' ? 'this memory' : _shDlg.kind === 'allMemories' ? 'all your memories' : _shDlg.kind === 'thought' ? 'this thought' : _shDlg.kind === 'allThoughts' ? 'all your thoughts' : 'this collection';
+    var what = _shDlg.kind === 'yard' ? 'your Yard' : _shDlg.kind === 'house' ? 'your House' : _shDlg.kind === 'credential' ? 'this credential' : _shDlg.kind === 'financialPerson' ? _shDlg.personName : _shDlg.kind === 'budget' ? 'this budget' : _shDlg.kind === 'checklist' ? 'this checklist' : _shDlg.kind === 'contact' ? 'this contact' : _shDlg.kind === 'allContacts' ? 'all your contacts' : _shDlg.kind === 'timeline' ? 'your Timeline' : _shDlg.kind === 'memory' ? 'this memory' : _shDlg.kind === 'allMemories' ? 'all your memories' : _shDlg.kind === 'thought' ? 'this thought' : _shDlg.kind === 'allThoughts' ? 'all your thoughts' : 'this collection';
     var msg = _shDlg.kind === 'credential'
         ? 'Stop sharing ' + what + '?\n\nIt moves back to your private list, including any changes other people made. The people it was shared with lose access.'
         : 'Stop sharing ' + what + '?\n\nEverything — including what other people added — moves back to your private area. ' +
@@ -1202,6 +1207,10 @@ async function shStopSharingFromDialog() {
             await thUnshareThought(_shDlg.shareId);
             closeModal('shareDialogModal');
             await _thAfterShareChange();
+        } else if (_shDlg.kind === 'timeline') {
+            await tlsUnshare(_shDlg.shareId);
+            closeModal('shareDialogModal');
+            await _tlsAfterShareChange();
         } else if (_shDlg.kind === 'allMemories') {
             await mmUnshareAll(_shDlg.shareId);
             closeModal('shareDialogModal');
@@ -2372,6 +2381,21 @@ async function shOpenBudgetShareDialog(budgetId, name) {
     await _shShowShareDialog(
         (_shDlg.shareId ? 'Sharing “' : 'Share “') + _shDlg.budgetName + '”',
         'Sharing moves this budget (its categories, line items, income and non-monthly items) into a shared area. Other budgets stay private. A backup file downloads first, and you stay the owner. Editors can change the budget; only you can rename, archive, delete or stop sharing it.');
+}
+
+// ─── Sharing the whole Timeline ──────────────────────────────────────────────
+
+/** Opens the Share dialog for my whole Timeline (owner only). */
+async function shOpenTimelineShareDialog() {
+    await tlsLoad(true);
+    if (!tlIsOwner()) return;
+    _shDlg.kind = 'timeline';
+    _shDlg.collId = null;
+    _shDlg.shareId = _tlsOwn ? _tlsOwn.id : null;
+    _shDlg.existingGroups = (_tlsOwn && _tlsOwn.data.shareGroups) || {};
+    await _shShowShareDialog(
+        _shDlg.shareId ? 'Sharing your Timeline' : 'Share your Timeline',
+        'Sharing moves your whole timeline — every event — into a shared area, so someone can add events for you. Events added later go in it too. Your Memories stay private. A backup file downloads first, and you stay the owner. Editors can add, change and delete events. When you stop sharing, every event, including the ones they added, comes back to your private timeline.');
 }
 
 // ─── Sharing memories (T1) ───────────────────────────────────────────────────

@@ -9,7 +9,7 @@
 //   #timeline              list: search box, category chips, oldest/newest toggle, grouped by decade → year
 //   #timeline-event/new    add an event   (#timeline-event/:id = edit)
 //
-// Firestore (per-user, userCol): timelineEvents
+// Firestore (per-user, userCol — or inside my timeline share, see sharetimeline.js tlCol): timelineEvents
 //   { title, category, notes,
 //     precision ('day'|'month'|'season'|'year'|'decade'|'range'),
 //     when { year, month, day, season, decade, part ('early'|'mid'|'late'|''), toYear },
@@ -187,11 +187,15 @@ function _tlEndText(e) {
 // ─── Loading ─────────────────────────────────────────────────────────────────
 
 async function _tlLoad() {
+    await tlReady();                   // which timeline is active: mine, or one shared with me (sharetimeline.js)
+    var foreign = tlIsForeign();       // someone else's timeline: no memories, no ages (those are mine)
+    var empty = Promise.resolve({ docs: [] });
     var results = await Promise.all([
-        userCol('timelineEvents').get(),
-        memCol('memories').get(),      // includes memories I have shared (sharememory.js)
-        _tlLoadBirthday()
+        tlCol().get(),
+        foreign ? empty : memCol('memories').get(),      // includes memories I have shared (sharememory.js)
+        foreign ? Promise.resolve() : _tlLoadBirthday()
     ]);
+    if (foreign) _tlBirth = null;
     _tlEvents = results[0].docs.map(function(d) { var e = d.data(); e.id = d.id; return e; });
     _tlMemories = results[1].docs.map(function(d) {
         var m = d.data();
@@ -222,7 +226,9 @@ async function loadTimelinePage() {
         '<div class="page-header">' +
             '<h2>Timeline</h2>' +
             '<div class="page-header-actions">' +
-                '<a href="#timeline-event/new" class="btn btn-primary">+ Add Event</a>' +
+                tlsSwitcherHtml() +
+                tlsShareButtonHtml() +
+                (tlCanEdit() ? '<a href="#timeline-event/new" class="btn btn-primary">+ Add Event</a>' : '') +
             '</div>' +
         '</div>' +
         '<div class="ex-toolbar">' +
@@ -334,8 +340,10 @@ function _tlCardHtml(r) {
                    '</div>' +
                '</a>';
     }
+    var who = window.tlShareId ? shWhoLabel(r, window.tlShareData) : '';     // "Added by …" when that setting is on
     return '<a class="wo-card tl-card" href="#timeline-event/' + r.id + '">' +
                '<div class="wo-card-main">' +
+                   (who ? '<div class="wo-card-meta" style="color:#888;font-size:0.8rem;">' + _tlEsc(who) + '</div>' : '') +
                    '<div class="wo-badges">' +
                        (r.category ? '<span class="web-cat-badge">' + _tlEsc(r.category) + '</span>' : '') +
                        '<span class="tl-when">' + _tlEsc(_tlWhenText(r)) + '</span>' +
@@ -360,6 +368,7 @@ function _tlPlaceLine(r) {
  *  so the chip stops the click from also opening the event. */
 function _tlWhoHtml(r) {
     var text = r.whoText || '';
+    if (tlIsForeign()) return _tlEsc(text);       // someone else's contacts: I can't open them, so show plain text
     var ids = r.personIds || [];
     var byName = {};
     ids.forEach(function(id) {
@@ -384,6 +393,7 @@ function _tlWhoHtml(r) {
 function _tlMentionName(p) { return p.nickname || p.name.split(' ')[0]; }
 
 async function _tlLoadPeople() {
+    if (tlIsForeign()) return [];                 // my contacts must not be linked into someone else's timeline
     if (_tlPeopleCache) return _tlPeopleCache;
     try {
         var snap = await pplCol('people').get();
@@ -484,7 +494,7 @@ async function loadTimelineEventPage(id) {
         await _tlLoad();
         await _tlLoadPeople();
         if (!isNew) {
-            var doc = await userCol('timelineEvents').doc(id).get();
+            var doc = await tlCol().doc(id).get();
             if (!doc.exists) { el.innerHTML = '<div class="ex-status">This event was not found.</div>'; return; }
             ev = Object.assign(ev, doc.data());
         }
@@ -599,6 +609,14 @@ async function loadTimelineEventPage(id) {
     document.getElementById('tlSaveBtn').addEventListener('click', _tlSave);
     if (!isNew) document.getElementById('tlDeleteBtn').addEventListener('click', _tlDelete);
     if (isNew) document.getElementById('tlTitle').focus();
+
+    // View-only: show the event but lock every box and drop Save / Delete
+    if (!tlCanEdit()) {
+        el.querySelectorAll('input, select, textarea').forEach(function(x) { x.disabled = true; });
+        var sv = document.getElementById('tlSaveBtn'); if (sv) sv.classList.add('hidden');
+        var dl = document.getElementById('tlDeleteBtn'); if (dl) dl.classList.add('hidden');
+        el.querySelectorAll('.wl-form-buttons a').forEach(function(a) { a.textContent = 'Back'; });
+    }
 }
 
 /** Ending a span with "Still going" ticked makes the end boxes irrelevant. */
@@ -727,6 +745,7 @@ async function _tlSave() {
     var whoText = document.getElementById('tlWho').value.trim();
     var personIds = [];
     _tlEdit.personIds.forEach(function(pid) {
+        if (tlIsForeign()) { personIds.push(pid); return; }      // owner's contact links: leave them as they were
         var p = (_tlPeopleCache || []).find(function(x) { return x.id === pid; });
         if (p && new RegExp('@' + _tlMentionName(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\w)').test(whoText)) personIds.push(pid);
     });
@@ -755,11 +774,12 @@ async function _tlSave() {
     var btn = document.getElementById('tlSaveBtn');
     btn.disabled = true; btn.textContent = 'Saving…';
     try {
+        await tlReady();
+        if (!tlCanEdit()) throw new Error('This timeline is view only.');
         if (_tlEdit.id) {
-            await userCol('timelineEvents').doc(_tlEdit.id).update(data);
+            await tlCol().doc(_tlEdit.id).update(tlStamp(data, false));
         } else {
-            data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-            await userCol('timelineEvents').add(data);
+            await tlCol().add(tlStamp(data, true));      // into my share too when my timeline is shared
         }
         location.hash = '#timeline';
     } catch (err) {
@@ -772,7 +792,7 @@ async function _tlSave() {
 async function _tlDelete() {
     if (!confirm('Delete this event?')) return;
     try {
-        await userCol('timelineEvents').doc(_tlEdit.id).delete();
+        await tlCol().doc(_tlEdit.id).delete();
         location.hash = '#timeline';
     } catch (err) {
         console.error('Timeline: delete failed:', err);
