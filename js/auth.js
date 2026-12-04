@@ -32,6 +32,11 @@ function showApp() {
 
 var _appInitialized = false;
 
+function _startApp() {
+    initApp();
+    _checkNewAccountWelcome();
+}
+
 auth.onAuthStateChanged(function(user) {
     if (user) {
         // Signed in — show the app
@@ -39,8 +44,10 @@ auth.onAuthStateChanged(function(user) {
         // Only call initApp() on the first auth event, not on token refreshes
         if (!_appInitialized) {
             _appInitialized = true;
-            initApp();
-            _checkNewAccountWelcome();
+            // app.js (which defines initApp) is the LAST script on the page. Firebase can report the
+            // remembered user before it has run, so wait for DOMContentLoaded (all scripts executed) if needed.
+            if (typeof initApp === 'function') _startApp();
+            else document.addEventListener('DOMContentLoaded', _startApp);
         }
     } else {
         // Signed out — reset flag and show login screen
