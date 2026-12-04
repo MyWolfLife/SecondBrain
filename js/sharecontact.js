@@ -194,6 +194,19 @@ _PplDoc.prototype.set = async function() { var r = await this._ref(); return r.s
 _PplDoc.prototype.update = async function() { var r = await this._ref(); return r.update.apply(r, arguments); };
 _PplDoc.prototype.delete = async function() { var r = await this._ref(); var res = await r.delete(); delete _cxIdx[this.name][this.id]; return res; };
 
+/**
+ * Add a new top-level contact straight into a "all contacts" share that someone shared WITH me (I can edit).
+ * It is saved in the owner's area (stamped with who added it) instead of in my own contacts.
+ */
+async function cxAddToShare(shareId, data) {
+    await cxLoad();
+    var w = _cxWithMe[shareId];
+    if (!w || w.role !== 'edit' || w.data.kind !== 'allContacts') throw new Error('You cannot add contacts to that share.');
+    var ref = await shareCol(shareId, 'people').add(shStamp(data, true));
+    _cxIdx.people[ref.id] = shareId;
+    return ref;
+}
+
 /** Use instead of userCol('people' | 'peopleInteractions' | 'peopleImportantDates'). */
 function pplCol(name) { return new _PplQuery(name, []); }
 /** Like pplCol, but a query also reads every share shared WITH me (for the Neighbors list). */

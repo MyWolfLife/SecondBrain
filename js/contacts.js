@@ -488,11 +488,23 @@ async function loadContactsPage() {
                        (p.nickname || '').toLowerCase().includes(searchVal) || (p.specialty || '').toLowerCase().includes(searchVal);
             })
             .sort(function(a, b) { return (a.name || '').localeCompare(b.name || ''); });
-        if (sharedWithMe.length) {
+        // Someone shared ALL their contacts with me and I can edit: offer "+ New contact in their contacts"
+        var editShares = Object.keys(_cxWithMe).filter(function(sid) {
+            return _cxWithMe[sid].data.kind === 'allContacts' && _cxWithMe[sid].role === 'edit';
+        });
+        if (sharedWithMe.length || editShares.length) {
             var shHead = document.createElement('h3');
             shHead.className = 'section-heading';
             shHead.textContent = 'Shared with me';
             container.appendChild(shHead);
+            editShares.forEach(function(sid) {
+                var b = document.createElement('button');
+                b.className = 'btn btn-secondary btn-small';
+                b.style.margin = '0 8px 8px 0';
+                b.textContent = '+ New contact in ' + _cxWithMe[sid].ownerName + '’s contacts';
+                b.onclick = function() { openAddContactModal(null, sid); };
+                container.appendChild(b);
+            });
             sharedWithMe.forEach(function(p) { container.appendChild(buildPersonCard(p, null)); });
             if (docs.length) {
                 var ownHead = document.createElement('h3');
@@ -502,7 +514,7 @@ async function loadContactsPage() {
             }
         }
 
-        if (docs.length === 0 && sharedWithMe.length) return;
+        if (docs.length === 0 && (sharedWithMe.length || editShares.length)) return;
 
         if (docs.length === 0) {
             emptyState.textContent = snap.empty
@@ -935,8 +947,13 @@ async function _handleProfilePhotoUpload(file) {
 // CONTACT CRUD  (Add / Edit modal)
 // ============================================================
 
-async function openAddContactModal(parentPersonId) {
-    document.getElementById('personModalTitle').textContent = parentPersonId ? 'Add Family Member' : 'Add Contact';
+/**
+ * @param {string} [parentPersonId] add a family member under this contact
+ * @param {string} [newShareId]     add a top-level contact into someone else's shared "all contacts" (I can edit it)
+ */
+async function openAddContactModal(parentPersonId, newShareId) {
+    var ownerLabel = newShareId && _cxWithMe[newShareId] ? _cxWithMe[newShareId].ownerName + '’s contacts' : '';
+    document.getElementById('personModalTitle').textContent = parentPersonId ? 'Add Family Member' : (ownerLabel ? 'Add Contact to ' + ownerLabel : 'Add Contact');
     document.getElementById('personNameInput').value       = '';
     document.getElementById('personNicknameInput').value   = '';
     document.getElementById('personHowKnownInput').value   = '';
@@ -953,7 +970,7 @@ async function openAddContactModal(parentPersonId) {
     document.getElementById('personNameInput').readOnly           = false;
     document.getElementById('personNameInput').style.background   = '';
     var isMeGrp = document.getElementById('personIsMeGroup');
-    if (isMeGrp) isMeGrp.style.display = '';
+    if (isMeGrp) isMeGrp.style.display = newShareId ? 'none' : '';    // "This is me" is the owner's own business
 
     // Reset inline-add rows
     document.getElementById('personTradeAddRow').style.display        = 'none';
@@ -964,6 +981,7 @@ async function openAddContactModal(parentPersonId) {
     modal.dataset.mode           = 'add';
     modal.dataset.editId         = '';
     modal.dataset.parentPersonId = parentPersonId || '';
+    modal.dataset.newShareId     = newShareId || '';      // where the new contact is saved (empty = my own)
 
     _populateContactCategorySelect('personCategorySelect', 'Personal');
     _configureTypeFields('Personal');
@@ -1107,6 +1125,9 @@ async function handleContactModalSave() {
         _saveCustomSpecialty(specialtyVal);
     }
 
+    var newShareId = (mode === 'add' && !parentPersonId) ? (modal.dataset.newShareId || '') : '';
+    if (newShareId) { data.isMe = false; data.quickMention = false; }     // those are the owner's own settings
+
     // "This is me" and "quick mention" belong to the owner's own use of a contact: an editor leaves them as they are
     if (mode === 'edit' && !cxIsOwner(editId)) { delete data.isMe; delete data.quickMention; }
 
@@ -1125,7 +1146,8 @@ async function handleContactModalSave() {
             data.parentPersonId   = parentPersonId;
             data.profilePhotoData = null;
             data.createdAt        = firebase.firestore.FieldValue.serverTimestamp();
-            await pplCol('people').add(data);
+            if (newShareId) await cxAddToShare(newShareId, data);   // into the owner's shared contacts (sharecontact.js)
+            else await pplCol('people').add(data);
             closeModal('personModal');
             if (parentPersonId) {
                 loadSubPeople(parentPersonId);
