@@ -32,7 +32,8 @@ var _tlMemories = [];           // memories shaped like events {isMemory, id, ti
 var _tlFilter = {               // kept while you move around the app (not across reloads)
     text: '',
     category: '',               // '' = all, TL_MEMORY, or a category name
-    order: 'oldest'             // 'oldest' | 'newest'
+    order: 'oldest',            // 'oldest' | 'newest'
+    view: (function() { try { return localStorage.getItem('bishopTimelineView') === 'list' ? 'list' : 'cards'; } catch (e) { return 'cards'; } })()   // 'cards' | 'list' (remembered on this device)
 };
 var _tlEdit = null;             // the event being edited { id|null, personIds:Set }
 var _tlPeopleCache = null;      // contacts for @ / @@ mentions
@@ -82,7 +83,7 @@ function _tlMatchCategory(c) {
 // shared with Memories. These are the short names the rest of this file uses.
 
 /** Words shown on the list, with my age when my birthday is known. */
-function _tlWhenText(e) { return fdWhenText(e, _tlBirth); }
+function _tlWhenText(e) { return fdWhenText(e, _tlBirth) || e.dateText || ''; }     // a memory saved before the date picker only has its typed words
 
 /** My birthday from the "Me" contact's Birthday important date, or null. Found once per page load. */
 async function _tlLoadBirthday() {
@@ -176,6 +177,10 @@ async function loadTimelinePage() {
                 '</select>' +
             '</div>' +
             '<div class="ex-toolbar-row"><span class="wl-row-label">Category</span><div id="tlCatChips" class="wl-tag-chips"></div></div>' +
+            '<div class="ex-toolbar-row"><span class="wl-row-label">View</span>' +
+                '<label class="wo-inline-check"><input type="radio" name="tlView" value="cards"' + (_tlFilter.view === 'cards' ? ' checked' : '') + '> Cards</label>' +
+                '<label class="wo-inline-check"><input type="radio" name="tlView" value="list"' + (_tlFilter.view === 'list' ? ' checked' : '') + '> List</label>' +
+            '</div>' +
         '</div>' +
         '<div id="tlCount" class="wl-count"></div>' +
         '<div id="tlList"></div>';
@@ -183,6 +188,13 @@ async function loadTimelinePage() {
     document.getElementById('tlOrder').value = _tlFilter.order;
     document.getElementById('tlText').addEventListener('input', function() { _tlFilter.text = this.value; _tlRenderList(); });
     document.getElementById('tlOrder').addEventListener('change', function() { _tlFilter.order = this.value; _tlRenderList(); });
+    document.querySelectorAll('input[name="tlView"]').forEach(function(r) {
+        r.addEventListener('change', function() {
+            _tlFilter.view = this.value;
+            try { localStorage.setItem('bishopTimelineView', this.value); } catch (e) { /* ok */ }
+            _tlRenderList();
+        });
+    });
     document.getElementById('tlCatChips').addEventListener('click', function(ev) {
         var c = ev.target.closest('[data-cat]');
         if (!c) return;
@@ -248,6 +260,12 @@ function _tlRenderList() {
         return dir * a.sortDate.localeCompare(b.sortDate) || (a.title || '').localeCompare(b.title || '');
     });
 
+    if (_tlFilter.view === 'list') {
+        undated.sort(function(a, b) { return (a.title || '').localeCompare(b.title || ''); });
+        list.innerHTML = _tlListHtml(dated, undated);
+        return;
+    }
+
     // Group: decade header → year header → rows
     var html = '', lastDecade = null, lastYear = null;
     dated.forEach(function(r) {
@@ -265,12 +283,54 @@ function _tlRenderList() {
     list.innerHTML = html;
 }
 
+/** List view: one table — Date, Age, Description, Place, Notes — a click anywhere on a row opens it. */
+function _tlListHtml(dated, undated) {
+    var rowHtml = function(r) {
+        var href = r.isMemory ? '#memory-edit/' + r.id : '#timeline-event/' + r.id;
+        var date = fdWhenText(r) || r.dateText || '';
+        var age = r.sortDate ? fdAgeText(r, _tlBirth).replace(/ years? old$/, '') : '';
+        var a = r.address || {};
+        var place = [r.placeName, [a.city, a.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+        return '<tr class="tl-list-row" tabindex="0" data-href="' + href + '">' +
+                   '<td class="tl-col-date">' + _tlEsc(date) + '</td>' +
+                   '<td class="tl-col-age">' + _tlEsc(age) + '</td>' +
+                   '<td class="tl-col-what">' + (r.isMemory ? '<span class="tl-badge-memory" title="Memory">📖</span> ' : '') + _tlEsc(r.title) + '</td>' +
+                   '<td class="tl-col-place">' + _tlEsc(place) + '</td>' +
+                   '<td class="tl-col-notes">' + _tlEsc(r.isMemory ? (r.dateNote || '') : (r.notes || '')) + '</td>' +
+               '</tr>';
+    };
+    var html = '<div class="tl-list-wrap"><table class="tl-list-table"><thead><tr>' +
+               '<th>Date</th><th>Age</th><th>Description</th><th>Place</th><th>Notes</th></tr></thead><tbody>';
+    var lastDecade = null;
+    dated.forEach(function(r) {
+        var decade = r.sortDate.substr(0, 3) + '0s';
+        if (decade !== lastDecade) { html += '<tr class="tl-list-decade"><td colspan="5">' + decade + '</td></tr>'; lastDecade = decade; }
+        html += rowHtml(r);
+    });
+    if (undated.length) {
+        html += '<tr class="tl-list-decade"><td colspan="5">No date</td></tr>';
+        undated.forEach(function(r) { html += rowHtml(r); });
+    }
+    return html + '</tbody></table></div>';
+}
+
+// One handler for every list row (the table is rebuilt often)
+document.addEventListener('click', function(e) {
+    var row = e.target.closest && e.target.closest('.tl-list-row');
+    if (row && row.dataset.href) location.hash = row.dataset.href;
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    var row = e.target.closest && e.target.closest('.tl-list-row');
+    if (row && row.dataset.href) location.hash = row.dataset.href;
+});
+
 function _tlCardHtml(r) {
     if (r.isMemory) {
         return '<a class="wo-card tl-card tl-card--memory" href="#memory-edit/' + r.id + '">' +
                    '<div class="wo-card-main">' +
                        '<div class="wo-badges"><span class="web-cat-badge tl-badge-memory">📖 Memory</span>' +
-                           (r.sortDate || r.dateText ? '<span class="tl-when">' + _tlEsc(r.sortDate ? _tlWhenText(r) : r.dateText) + '</span>' : '') + '</div>' +
+                           (_tlWhenText(r) ? '<span class="tl-when">' + _tlEsc(_tlWhenText(r)) + '</span>' : '') + '</div>' +
                        '<div class="wo-card-name">' + _tlEsc(r.title) + '</div>' +
                        (r.dateNote ? '<div class="wo-card-meta">' + _tlEsc(r.dateNote) + '</div>' : '') +
                        (r.placeName ? '<div class="wo-card-meta">📍 ' + _tlEsc(r.placeName) + '</div>' : '') +

@@ -1962,6 +1962,7 @@ The status cycles Active -> Managed -> Resolved -> Active. Tap the status badge 
 ### Quick Help
 - Tap **+ Add Event** to record something. Tap any event to edit it
 - Events are grouped by decade, then year. Use the menu to show **Oldest first** or **Newest first**
+- **View**: choose **Cards** or **List**. List is a table with Date, Age, Description, Place and Notes columns — tap a row to open it. The choice is remembered on this device
 - **Search** looks at the title, place, people, and notes
 - **Category** chips show one category at a time. Tap the picked one again (or **All**) to clear it
 - A **~** in front of a date means you marked it approximate

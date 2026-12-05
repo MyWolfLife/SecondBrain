@@ -22302,3 +22302,17 @@ body.yard-view-only .yard-vo-hide { display: none !important; }
 .wo-form-card h3 { margin: 0 0 10px; }
 .wo-form-card ul { margin: 0 0 14px; padding-left: 20px; font-size: 1.05rem; line-height: 1.45; }
 .wo-form-btns { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* Timeline list view (js/timeline.js _tlListHtml): Date | Age | Description | Place | Notes */
+.tl-list-wrap { overflow-x: auto; }
+.tl-list-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.tl-list-table th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: #6b7280; padding: 6px 8px; border-bottom: 2px solid #e5e7eb; white-space: nowrap; }
+.tl-list-table td { padding: 8px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+.tl-list-row { cursor: pointer; }
+.tl-list-row:hover, .tl-list-row:focus { background: #fffbeb; outline: none; }
+.tl-list-decade td { background: #fef3c7; color: #92400e; font-weight: 700; padding: 6px 8px; }
+.tl-col-date { white-space: nowrap; font-weight: 600; color: #92400e; }
+.tl-col-age { white-space: nowrap; color: #6b7280; text-align: center; }
+.tl-col-what { font-weight: 600; min-width: 160px; }
+.tl-col-place { min-width: 120px; }
+.tl-col-notes { color: #6b7280; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
