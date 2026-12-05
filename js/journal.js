@@ -621,7 +621,7 @@ async function loadJournalData() {
         _journalPlaceNamesMap = {};
         if (allPlaceIds.length > 0) {
             var placeFetches = allPlaceIds.map(function(pid) {
-                return userCol('places').doc(pid).get().then(function(d) {
+                return placeCol().doc(pid).get().then(function(d) {
                     if (d.exists) _journalPlaceNamesMap[pid] = d.data().name || '(Place)';
                 });
             });
@@ -1070,7 +1070,7 @@ async function openEditJournalEntry(id) {
         _journalPlaceIds = new Set(data.placeIds || []);
         if (data.placeIds && data.placeIds.length > 0) {
             var placeFetches = data.placeIds.map(function(pid) {
-                return userCol('places').doc(pid).get().then(function(d) {
+                return placeCol().doc(pid).get().then(function(d) {
                     if (d.exists) _journalPlaceNamesMap[pid] = d.data().name || '(Place)';
                 });
             });
@@ -3023,7 +3023,7 @@ async function _checkinAddPlaceHere() {
     if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
     try {
         var address = await _placesReverseGeocode(_checkinPickerLat, _checkinPickerLng);
-        var ref = await userCol('places').add({
+        var ref = await placeCol().add({
             name     : name,
             address  : address || null,
             category : null,

@@ -3753,6 +3753,8 @@ One post can name several places, so you may get several cards. The AI is told n
 - **+ Add** saves a place manually, or search for a real venue to pull in its address and coordinates
 - Tap a place to open its detail page with a map, photos, facts, and activities
 - Places power the **📍 Check In** button on the home screen
+- **Share all…** shares your whole places list with a group (**View only** or **Can edit**) so someone can add and fix places for you. Their places' photos, facts, activities and journal entries stay private to you
+- Places other people shared with you appear in a **Shared with me** block; with **Can edit** you can add places to theirs with **+ New place in …**
 
 ### Details
 
@@ -3761,6 +3763,10 @@ One post can name several places, so you may get several cards. The AI is told n
 **Adding a place:** **+ Add** opens the form. You can type everything by hand, or search for a real venue — matches come back with name, address, category, and coordinates already filled in. Venue search needs a Foursquare key configured in Settings; without one you can still add places manually.
 
 **Check-ins:** the **📍 Check In** button on the home screen finds places near you by GPS and logs that you were there. Check-ins are recorded as journal entries.
+
+**Sharing all your places:** **Share all…** (next to **+ Add**) moves your places into a shared area for the groups you pick, as **View only** or **Can edit**. A backup file downloads first and you stay the owner. Places you add later are shared too, and your check-ins and journal keep working. Editors can add and change places; only you can delete places, change who they are shared with, or stop sharing. **Sharing all…** lets you change who or **Stop sharing** — every place, including the ones others added, comes back to your private places. Only the places themselves are shared; each place's photos, facts, activities and journal entries stay private to you.
+
+**Places shared with you:** they show in **Shared with me** above **My places**, marked with who shared them. Tap one to see its name, address, category and map (its photos, facts, activities and journal entries are the owner's and are not shown). With **Can edit** you also get **Edit** and **+ New place in …'s places**; with **View only** you can only look.
 
 **Deleting:** places are soft-deleted — removed from the list but the record is retained, so anything already referencing the place keeps working.
 
@@ -3779,6 +3785,7 @@ One post can name several places, so you may get several cards. The AI is told n
 - A map appears when the place has coordinates
 - Supports photos, facts, and activities like any other entity
 - **Edit** changes the name, category, or address; **Back** returns where you came from
+- A place someone shared with you shows only its name, address, category and map, with who shared it. **Edit** appears only if you can edit
 
 ### Details
 

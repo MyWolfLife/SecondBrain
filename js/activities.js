@@ -233,7 +233,7 @@ async function loadActivities(targetType, targetId, containerId, emptyStateId) {
         });
         for (var pi = 0; pi < placeIds.length; pi++) {
             try {
-                var placeDoc = await userCol('places').doc(placeIds[pi]).get();
+                var placeDoc = await placeCol().doc(placeIds[pi]).get();
                 if (placeDoc.exists) placeNames[placeIds[pi]] = placeDoc.data().name || '';
             } catch (e) { /* ignore */ }
         }
@@ -414,7 +414,7 @@ async function openEditActivityModal(activity, targetType, targetId) {
     _activityInitPlaceSearch();
     if (_activityPlaceId) {
         // Fetch name for the chip display
-        userCol('places').doc(_activityPlaceId).get().then(function(doc) {
+        placeCol().doc(_activityPlaceId).get().then(function(doc) {
             _activityUpdatePlaceUI(doc.exists ? (doc.data().name || '(Place)') : '(Place)');
         }).catch(function() { _activityUpdatePlaceUI('(Place)'); });
     } else {

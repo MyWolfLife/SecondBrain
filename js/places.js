@@ -1,7 +1,7 @@
 // ============================================================
 // places.js — Places CRUD, GPS capture, Nominatim reverse geocode
 //
-// Firestore collection: userCol('places')
+// Firestore collection: placeCol()
 // Fields: name, address, category, lat, lng, osmId, status, createdAt
 //
 // status: 1 = active, 0 = soft-deleted
@@ -65,6 +65,7 @@ async function loadPlacesPage() {
 
     // Wire up Add button
     document.getElementById('addPlaceBtn').onclick = function() {
+        _placeNewShareId = null;                  // a normal add (not "+ New place in …")
         _placesOpenModal(null);
     };
 
@@ -74,8 +75,11 @@ async function loadPlacesPage() {
         _placesFilterList(searchInput.value.trim().toLowerCase());
     };
 
+    plRenderListControls();                       // "Share all…" (shareplaces.js)
+    _placesRenderSharedWithMe();                  // places other people shared with me
+
     try {
-        var snap = await userCol('places')
+        var snap = await placeCol()
             .where('status', '==', 1)
             .get();
 
@@ -91,7 +95,7 @@ async function loadPlacesPage() {
 
         emptyState.classList.add('hidden');
         docs.forEach(function(d) {
-            container.appendChild(_placesRenderRow(d.id, d.data));
+            container.appendChild(_placesRenderRow(d.id, d.data, 'owner'));
         });
 
     } catch (err) {
@@ -103,7 +107,7 @@ async function loadPlacesPage() {
 /**
  * Build a single place list row element.
  */
-function _placesRenderRow(id, data) {
+function _placesRenderRow(id, data, role) {
     var row = document.createElement('div');
     row.className = 'card-list-item place-list-item';
     row.dataset.name = (data.name || '').toLowerCase();
@@ -130,17 +134,81 @@ function _placesRenderRow(id, data) {
     main.appendChild(nameEl);
     main.appendChild(subEl);
 
-    var editBtn = document.createElement('button');
-    editBtn.className = 'btn btn-secondary btn-small';
-    editBtn.textContent = 'Edit';
-    editBtn.onclick = function(e) {
-        e.stopPropagation();
-        _placesOpenModal(id, data);
-    };
-
     row.appendChild(main);
-    row.appendChild(editBtn);
+    if (role !== 'view') {                         // view-only shared places have no Edit button
+        var editBtn = document.createElement('button');
+        editBtn.className = 'btn btn-secondary btn-small';
+        editBtn.textContent = 'Edit';
+        editBtn.onclick = function(e) {
+            e.stopPropagation();
+            _placesOpenModal(id, data);
+        };
+        row.appendChild(editBtn);
+    }
     return row;
+}
+
+/**
+ * "Shared with me" block above my places: places other people shared with me (shareplaces.js), each with who
+ * shared it, plus "+ New place in …'s places" when I can edit. Rows filter with the search box like mine.
+ */
+async function _placesRenderSharedWithMe() {
+    var wrap = document.getElementById('placesSharedWrap');
+    if (!wrap) {
+        var list = document.getElementById('placesListContainer');
+        if (!list) return;
+        wrap = document.createElement('div');
+        wrap.id = 'placesSharedWrap';
+        list.parentNode.insertBefore(wrap, list);
+    }
+    var frag = document.createDocumentFragment();     // built off-screen and swapped in at the end, so two overlapping loads never double up
+    var items = [];
+    try { items = await plSharedWithMe(); } catch (err) { console.warn('Shared places not loaded:', err); }
+    var shares = Object.keys(_plWithMe);
+    if (!items.length && !shares.length) { wrap.innerHTML = ''; return; }
+
+    var head = document.createElement('h3');
+    head.className = 'section-heading';
+    head.textContent = 'Shared with me';
+    frag.appendChild(head);
+
+    shares.forEach(function(sid) {
+        var w = _plWithMe[sid];
+        if (w.role !== 'edit') return;
+        var b = document.createElement('button');
+        b.className = 'btn btn-secondary btn-small';
+        b.style.cssText = 'margin:0 8px 8px 0;';
+        b.textContent = '+ New place in ' + w.ownerName + '’s places';
+        b.onclick = function() { _placeNewShareId = sid; _placesOpenModal(null); };
+        frag.appendChild(b);
+    });
+
+    items.sort(function(a, b) { return (a.data.name || '').localeCompare(b.data.name || ''); });
+    var box = document.createElement('div');
+    box.className = 'card-list';
+    items.forEach(function(it) {
+        var row = _placesRenderRow(it.id, it.data, it.role);
+        var who = document.createElement('div');
+        who.className = 'place-list-sub';
+        who.style.color = '#1f4e8c';
+        who.textContent = '👥 ' + it.ownerName + ' · ' + (it.role === 'edit' ? 'Can edit' : 'View only');
+        row.querySelector('.place-list-main').appendChild(who);
+        row.classList.add('place-list-item');
+        box.appendChild(row);
+    });
+    frag.appendChild(box);
+    if (!items.length) {
+        var none = document.createElement('p');
+        none.className = 'empty-state';
+        none.textContent = 'Nobody has any places in what they shared yet.';
+        frag.appendChild(none);
+    }
+    var mine = document.createElement('h3');
+    mine.className = 'section-heading';
+    mine.textContent = 'My places';
+    frag.appendChild(mine);
+    wrap.innerHTML = '';
+    wrap.appendChild(frag);
 }
 
 /**
@@ -204,11 +272,17 @@ async function loadPlaceDetailPage(placeId) {
     };
 
     try {
-        var doc = await userCol('places').doc(placeId).get();
+        var doc = await placeCol().doc(placeId).get();
         if (!doc.exists || doc.data().status === 0) {
             nameEl.textContent = 'Place not found';
             return;
         }
+        // Someone else's place (shared with me): only the place itself — its facts, photos, activities and
+        // journal entries stay in the owner's private data. View-only hides Edit.
+        var foreign = plForeignInfo(placeId);
+        var ownerSections = document.getElementById('placeOwnerSections');
+        if (ownerSections) ownerSections.classList.toggle('hidden', !!foreign);
+        editBtn.classList.toggle('hidden', !!foreign && foreign.role === 'view');
 
         var data = doc.data();
         window._placeDetailData = data;  // cache for edit button
@@ -251,6 +325,11 @@ async function loadPlaceDetailPage(placeId) {
                 L.marker([data.lat, data.lng]).addTo(_placeDetailMap);
                 _placeDetailMap.invalidateSize();
             }, 50);
+        }
+
+        if (foreign) {
+            if (summaryEl) summaryEl.textContent = '👥 Shared by ' + foreign.ownerName + ' · ' + (foreign.role === 'edit' ? 'Can edit' : 'View only');
+            return;
         }
 
         // ── Facts ────────────────────────────────────────────────
@@ -392,7 +471,7 @@ function _placesOpenModal(placeId, data) {
         nameInput.value     = data.name     || '';
         addrInput.value     = data.address  || '';
         catInput.value      = data.category || '';
-        deleteBtn.style.display = '';
+        deleteBtn.style.display = plRoleFor(placeId) === 'owner' ? '' : 'none';   // only the owner deletes
 
         if (data.lat && data.lng) {
             _placeModalLat = data.lat;
@@ -403,7 +482,8 @@ function _placesOpenModal(placeId, data) {
         }
     } else {
         // Add mode — auto-capture GPS
-        title.textContent       = 'Add Place';
+        var addTo = _placeNewShareId && _plWithMe[_placeNewShareId];
+        title.textContent       = addTo ? 'Add Place to ' + addTo.ownerName + '’s places' : 'Add Place';
         deleteBtn.style.display = 'none';
         _placesCaptureGps();
     }
@@ -548,7 +628,7 @@ async function _placesSave() {
         if (_placeEditId) {
             // Edit existing
             payload.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
-            await userCol('places').doc(_placeEditId).update(payload);
+            await placeCol().doc(_placeEditId).update(payload);
             closeModal('placeModal');
             // Refresh whichever page is showing
             if (window.location.hash.startsWith('#place/')) {
@@ -561,7 +641,16 @@ async function _placesSave() {
             // New place
             payload.osmId     = null;
             payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-            var ref = await userCol('places').add(payload);
+            // "+ New place in …'s places" adds straight into that person's share; otherwise into mine
+            var newSid = _placeNewShareId;
+            _placeNewShareId = null;
+            var ref;
+            if (newSid && _plWithMe[newSid] && _plWithMe[newSid].role === 'edit') {
+                ref = await shareCol(newSid, 'places').add(plStamp(payload, true, newSid));
+                _plIdx[ref.id] = newSid;
+            } else {
+                ref = await placeCol().add(payload);
+            }
             closeModal('placeModal');
             loadPlacesPage();
             // Fire LLM enrichment non-blocking — user is already moving on
@@ -587,7 +676,7 @@ async function _placesConfirmDelete(placeId) {
     if (!confirm('Delete this place? It will be hidden but not permanently removed.')) return;
 
     try {
-        await userCol('places').doc(placeId).update({
+        await placeCol().doc(placeId).update({
             status   : 0,
             deletedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
@@ -712,7 +801,7 @@ async function placesNearby(lat, lng) {
         var existingMap = {};
         for (var i = 0; i < fsqIds.length; i += chunkSize) {
             var chunk = fsqIds.slice(i, i + chunkSize);
-            var snap  = await userCol('places')
+            var snap  = await placeCol()
                 .where('fsqId', 'in', chunk)
                 .where('status', '==', 1)
                 .get();
@@ -758,7 +847,7 @@ function _placesDistanceMeters(lat1, lng1, lat2, lng2) {
  *   isSaved true, distMeters set), closest first.
  */
 async function placesSavedNearby(lat, lng, radiusMeters) {
-    var snap = await userCol('places').where('status', '==', 1).get();
+    var snap = await placeCol().where('status', '==', 1).get();
     var found = [];
     snap.forEach(function(doc) {
         var d = doc.data();
@@ -879,7 +968,7 @@ async function placesSearchByName(query, biasLat, biasLng, nearText) {
     var seenFsqIds = {};
 
     // 1) Search saved places in Firestore (client-side name filter)
-    var snap = await userCol('places').where('status', '==', 1).get();
+    var snap = await placeCol().where('status', '==', 1).get();
     var term = query.toLowerCase();
     snap.forEach(function(doc) {
         var d = doc.data();
@@ -1034,13 +1123,13 @@ async function placesSearchOSM(query, biasLat, biasLng) {
 async function placesSaveNew(venueObj) {
     // Dedup by fsqId (Foursquare) or osmId (legacy) when present
     if (venueObj.fsqId) {
-        var snapFsq = await userCol('places')
+        var snapFsq = await placeCol()
             .where('fsqId', '==', venueObj.fsqId)
             .where('status', '==', 1)
             .get();
         if (!snapFsq.empty) return snapFsq.docs[0].id;
     } else if (venueObj.osmId) {
-        var snapOsm = await userCol('places')
+        var snapOsm = await placeCol()
             .where('osmId', '==', venueObj.osmId)
             .where('status', '==', 1)
             .get();
@@ -1048,7 +1137,7 @@ async function placesSaveNew(venueObj) {
     }
 
     // Create new place doc
-    var ref = await userCol('places').add({
+    var ref = await placeCol().add({
         name     : venueObj.name     || '(unnamed)',
         address  : venueObj.address  || null,
         category : venueObj.category || null,
@@ -1172,7 +1261,7 @@ async function placesFetchEnrichment(place) {
 async function placesEnrichWithLLM(placeId) {
     try {
         // Load place data
-        var placeDoc = await userCol('places').doc(placeId).get();
+        var placeDoc = await placeCol().doc(placeId).get();
         if (!placeDoc.exists) return;
         var place = placeDoc.data();
 

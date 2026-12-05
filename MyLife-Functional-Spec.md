@@ -2827,6 +2827,15 @@ Tracks real-world places the user visits. Places tie together journal check-ins,
 - Shows all saved places as cards (name, address/city, category)
 - Soft-delete: `status: 0` hides a place from the list without removing Firestore data
 - "+ New Place" button opens the add-place modal
+- **Share all… / Sharing all…** button (owner) next to **+ Add** — see *Sharing all places* below. A **Shared with me** block (above **My places**) lists places other people shared with me, each marked "👥 Name · Can edit / View only", with a **+ New place in Name's places** button when I can edit. Search filters both lists.
+
+### Sharing all places (`js/shareplaces.js`)
+- The owner shares the **whole** places list with groups (View only / Can edit) so someone else can add and correct places for me. Same Shared Spaces engine and dialog as "all memories": `shares/{id}` with `kind: 'allPlaces'`, places in `shares/{id}/places/{sameId}`. Sharing: backup JSON downloads → share created → places copied with the same ids (stamped `createdBy/updatedBy`) → count checked → private copies deleted; any failure rolls back. **Stop sharing** is the reverse: every place, including ones editors added or changed, returns to the private `places` collection. No Firestore rules change (the generic `shares/{id}/{collection}` rules cover it).
+- Code reads and writes places through `placeCol()` instead of `userCol('places')` (places.js, journal.js, activities.js, trips.js, search.js), like `memCol`: queries merge my private places and my own share; a single place goes to wherever it lives (index from `plLoad`, probing shares by id otherwise); new places go into my share while it exists. Place ids never change, so journal check-ins (`placeIds`), trips and activities keep working.
+- **Not shared**: a place's facts, photos, activities and the journal entries that mention it stay in the owner's private data. On **someone else's place** the detail page shows only name / category / address / coordinates / map plus "👥 Shared by Name · Can edit / View only" (Facts, Photos, Journal Entries, Activities are hidden); **View only** also hides Edit and the row Edit button.
+- Editors can add (**+ New place in Name's places** — the modal says "Add Place to Name's places") and edit places; only the owner can delete (the modal's Delete is hidden for editors), share or stop sharing. With Settings → Sharing → show-who on, nothing extra is displayed for places; `createdBy/updatedBy` are recorded.
+- A recipient's own check-in picker and journal use only their own places; places shared with them appear on the Places page, not in the picker.
+- **Backup**: the Data backup gets a `sharedPlaces` key (`plBackupShared`); restore puts them back as private places unless the places are shared at that moment (`plRestoreShared`).
 
 ### Place Detail Page (`#place/{id}`)
 - Sets `window.currentPlace` on load
@@ -4034,7 +4043,7 @@ Static data file (not Firestore): `data/sp500.json` — S&P 500 constituents `{a
 
 | Collection | Key Fields |
 |------------|------------|
-| `places` | name, address, lat, lng, fsqId?, osmId? (legacy), category?, status (1=active/0=deleted), createdAt |
+| `places` | name, address, lat, lng, fsqId?, osmId? (legacy), category?, status (1=active/0=deleted), createdAt (private, or inside the `allPlaces` share while shared — plus createdBy/updatedBy) |
 
 ### Settings
 

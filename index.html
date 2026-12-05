@@ -769,6 +769,7 @@
                 <div id="placeDetailMap" class="place-detail-map"></div>
             </div>
 
+            <div id="placeOwnerSections">      <!-- hidden on someone else's shared place (shareplaces.js) -->
             <!-- Facts section -->
             <div class="section-header">
                 <h3 class="section-heading">Facts</h3>
@@ -801,6 +802,7 @@
             </div>
             <div id="placeActivityContainer"></div>
             <p class="empty-state" id="placeActivityEmptyState">No activities logged yet.</p>
+            </div>
         </section>
 
         <!-- Page: Bucket List (#bucketlist) — places/events you want to visit -->
@@ -12431,7 +12433,7 @@ export default {
     <script src="js/projects.js?v=489"></script>
     <script src="js/chemicals.js?v=488"></script>
     <script src="js/tags.js?v=488"></script>
-    <script src="js/activities.js?v=488"></script>
+    <script src="js/activities.js?v=489"></script>
     <!-- Cropper.js — client-side image cropping library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
     <!-- SortableJS — drag-and-drop list reordering -->
@@ -12442,14 +12444,14 @@ export default {
     <script src="js/gps.js?v=488"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="js/gcal.js?v=488"></script>
-    <script src="js/settings.js?v=511"></script>
-    <script src="js/sharing.js?v=27"></script>
+    <script src="js/settings.js?v=512"></script>
+    <script src="js/sharing.js?v=28"></script>
     <script src="js/llm-usage.js?v=4"></script>
     <script src="js/devnotes.js?v=487"></script>
     <script src="js/house.js?v=490"></script>
     <script src="js/floorplan.js?v=488"></script>
     <script src="js/floorplanitem.js?v=488"></script>
-    <script src="js/search.js?v=493"></script>
+    <script src="js/search.js?v=494"></script>
     <script src="js/activityreport.js?v=488"></script>
     <script src="js/checklists.js?v=501"></script>
     <script src="js/bulkactivity.js?v=488"></script>
@@ -12457,7 +12459,7 @@ export default {
     <script src="js/garage.js?v=487"></script>
     <script src="js/structures.js?v=487"></script>
     <script src="js/moveThings.js?v=488"></script>
-    <script src="js/journal.js?v=492"></script>
+    <script src="js/journal.js?v=493"></script>
     <script src="js/contacts.js?v=493"></script>
     <script src="js/neighbors.js?v=489"></script>
     <script src="js/favorites.js?v=487"></script>
@@ -12467,7 +12469,7 @@ export default {
     <script src="js/notes.js?v=487"></script>
     <script src="js/lifecalendar.js?v=488"></script>
     <script src="js/life-projects.js?v=489"></script>
-    <script src="js/trips.js?v=2"></script>
+    <script src="js/trips.js?v=3"></script>
     <script src="js/life-projects-day-ai.js?v=496"></script>
     <script src="js/exercise.js?v=500"></script>
     <script src="js/workout-levels.js?v=4"></script>
@@ -12502,7 +12504,7 @@ export default {
     <script src="js/chat.js?v=487"></script>
     <script src="js/secondbrain.js?v=490"></script>
     <script src="js/sbissues.js?v=487"></script>
-    <script src="js/places.js?v=488"></script>
+    <script src="js/places.js?v=490"></script>
     <script src="js/bucketlist.js?v=487"></script>
     <script src="js/bucketlist-import.js?v=487"></script>
     <script src="js/bucketlist-links.js?v=488"></script>
@@ -12523,6 +12525,7 @@ export default {
     <script src="js/sharememory.js?v=2"></script>
     <script src="js/sharethought.js?v=1"></script>
     <script src="js/sharetimeline.js?v=3"></script>
+    <script src="js/shareplaces.js?v=1"></script>
     <script src="js/credentials.js?v=489"></script>
     <script src="js/investments.js?v=506"></script>
     <script src="js/investments-ai.js?v=490"></script>

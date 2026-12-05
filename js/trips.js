@@ -238,7 +238,7 @@ async function tripLoadTimeline() {
         const placeIds = [...new Set(entries.flatMap(e => e.placeIds || []))];
         const names = {}, coordsByPlace = {};
         await Promise.all(placeIds.map(async pid => {
-            const d = await userCol('places').doc(pid).get();
+            const d = await placeCol().doc(pid).get();
             names[pid] = d.exists ? (d.data().name || '(Place)') : '(Place)';
             if (d.exists && d.data().lat && d.data().lng) coordsByPlace[pid] = [d.data().lat, d.data().lng];
         }));
