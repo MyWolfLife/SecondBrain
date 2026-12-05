@@ -217,10 +217,11 @@ function mmRenderEditControls(memoryId) {
     var ro = role === 'view';
     window._memReadOnly = ro;
     if (page) page.classList.toggle('mm-viewonly', ro);
-    ['memoryEditTitle', 'memoryEditDateText', 'memoryEditLocation', 'memoryEditBody'].forEach(function(id) {
+    ['memoryEditTitle', 'memoryEditDateNote', 'memoryEditLocation', 'memoryEditBody'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) el.readOnly = ro;
     });
+    fdWidgetSetDisabled('memWhen', ro);       // the When boxes (fuzzydate.js)
     var ip = document.getElementById('memoryEditInProgress');
     if (ip) ip.disabled = ro;
 
@@ -307,7 +308,7 @@ async function mmRenderSharedWithMe(inProgressOnly) {
             '<div class="memory-list-content" onclick="window.location.hash=\'#memory-edit/' + m.id + '\'">' +
                 (d.inProgress ? '<span class="memory-in-progress-tag">In Progress</span>' : '') +
                 '<span class="memory-list-title">' + escapeHtml(d.title || 'Untitled') + '</span>' +
-                (d.dateText ? '<span class="memory-list-date">' + escapeHtml(d.dateText) + '</span>' : '') +
+                ([d.dateText, d.dateNote].filter(Boolean).join(' · ') ? '<span class="memory-list-date">' + escapeHtml([d.dateText, d.dateNote].filter(Boolean).join(' · ')) + '</span>' : '') +
                 '<span class="memory-in-progress-tag" style="background:#e3eefc;color:#1f4e8c;">👥 ' + escapeHtml(m.ownerName) + ' · ' + (m.role === 'edit' ? 'Can edit' : 'View only') + '</span>' +
             '</div>' +
         '</div>';

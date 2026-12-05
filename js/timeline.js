@@ -2,7 +2,7 @@
 // timeline.js — Life → Timeline
 // A timeline of my life: schools, jobs, homes, trips, games, races — what / when / where / who.
 // Dates may be fuzzy ("Fall 1988", "Early 1980s", "about 1981–1983"), so a date is picked with a
-// precision instead of being forced to a day. Memories (Thoughts → Memories) are merged into the
+// precision instead of being forced to a day (the date code is shared with Memories: fuzzydate.js). Memories (Thoughts → Memories) are merged into the
 // list read-only; tapping one opens the memory.
 //
 // Pages:
@@ -21,14 +21,11 @@
 //     createdAt }
 //
 // Categories: a starter list plus whatever is already in use. New ones are typed on an event.
-// Memories are read from the existing `memories` collection (title, dateText, sortDate).
+// Memories are read from the existing `memories` collection (title, dateText, dateNote, precision/when/…, sortDate, location).
 // ============================================================
 
 var TL_STARTER_CATEGORIES = ['School', 'Work', 'Home', 'Trip', 'Sports', 'Race', 'Other'];
 var TL_MEMORY = '__memory__';               // the "Memories" filter chip
-var TL_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-var TL_SEASON_MONTH = { spring: 3, summer: 6, fall: 9, winter: 12 };   // month used to sort a season
-var TL_PART_OFFSET  = { '': 0, early: 0, mid: 4, late: 7 };            // years added to the decade to sort it
 
 var _tlEvents = [];             // timeline events, loaded by the list page
 var _tlMemories = [];           // memories shaped like events {isMemory, id, title, dateText, sortDate}
@@ -46,8 +43,6 @@ var _tlBirth = null;            // my birthday {year, month, day} from the Me co
 function _tlEsc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-
-function _tlPad(n) { return (n < 10 ? '0' : '') + n; }
 
 function _tlCrumbs(crumbs) {
     var html = '<a href="#life">Life</a>';
@@ -83,84 +78,11 @@ function _tlMatchCategory(c) {
 }
 
 // ─── Dates: precision → sort date + display text ─────────────────────────────
+// The date logic (precision, sort date, "Fall 1988", ages, the picker boxes) lives in fuzzydate.js,
+// shared with Memories. These are the short names the rest of this file uses.
 
-/** Earliest possible date (YYYY-MM-DD) for the picked precision, or '' when the year is missing. */
-function _tlSortDate(precision, w) {
-    var y = parseInt(w.year, 10), m, d;
-    switch (precision) {
-        case 'day':
-            if (!y || !w.month || !w.day) return '';
-            return y + '-' + _tlPad(w.month) + '-' + _tlPad(w.day);
-        case 'month':
-            if (!y || !w.month) return '';
-            return y + '-' + _tlPad(w.month) + '-01';
-        case 'season':
-            if (!y || !w.season) return '';
-            return y + '-' + _tlPad(TL_SEASON_MONTH[w.season]) + '-01';
-        case 'year':
-            return y ? y + '-01-01' : '';
-        case 'decade':
-            if (!w.decade) return '';
-            return (parseInt(w.decade, 10) + TL_PART_OFFSET[w.part || '']) + '-01-01';
-        case 'range':
-            return y ? y + '-01-01' : '';      // "year" holds the From year for a range
-    }
-    return '';
-}
-
-/** Words shown on the list: "Fall 1988", "Early 1980s", "1981–1983", "June 15, 1990". */
-function _tlWhenText(e) {
-    var w = e.when || {}, t = '';
-    switch (e.precision) {
-        case 'day':    t = TL_MONTHS[(w.month || 1) - 1].substr(0, 3) + ' ' + w.day + ', ' + w.year; break;
-        case 'month':  t = TL_MONTHS[(w.month || 1) - 1].substr(0, 3) + ' ' + w.year; break;
-        case 'season': t = (w.season ? w.season.charAt(0).toUpperCase() + w.season.slice(1) : '') + ' ' + w.year; break;
-        case 'year':   t = String(w.year); break;
-        case 'decade': t = (w.part ? w.part.charAt(0).toUpperCase() + w.part.slice(1) + ' ' : '') + w.decade + 's'; break;
-        case 'range':  t = w.year + '–' + w.toYear; break;
-    }
-    var end = _tlEndText(e);
-    if (end && e.precision !== 'range') t += ' – ' + end;
-    var age = _tlAgeText(e);
-    return (e.approx ? '~ ' : '') + t + (age ? ' (' + age + ')' : '');
-}
-
-/** My age at a date (whole years), or null when my birthday isn't known. */
-function _tlAgeAt(date) {
-    if (!_tlBirth) return null;
-    var age = date.getFullYear() - _tlBirth.year;
-    var m = date.getMonth() + 1;
-    if (m < _tlBirth.month || (m === _tlBirth.month && date.getDate() < _tlBirth.day)) age--;
-    return age;
-}
-
-/** Last day the event's date could be (end of the picked month / season / year / part of a decade / range). */
-function _tlLatestDate(e) {
-    var w = e.when || {}, y = parseInt(w.year, 10);
-    switch (e.precision) {
-        case 'day':    return new Date(y, w.month - 1, w.day);
-        case 'month':  return new Date(y, w.month, 0);
-        case 'season': var m = TL_SEASON_MONTH[w.season]; return m === 12 ? new Date(y + 1, 2, 0) : new Date(y, m + 2, 0);
-        case 'year':   return new Date(y, 11, 31);
-        case 'decade': return new Date(parseInt(w.decade, 10) + ({ early: 3, mid: 6, late: 9 }[w.part] || 9), 11, 31);
-        case 'range':  return new Date(parseInt(w.toYear, 10), 11, 31);
-    }
-    return null;
-}
-
-/** "30 years old". When the date is fuzzy and the age could be either of two (or more), "29–30 years old". */
-function _tlAgeText(e) {
-    if (!_tlBirth || !e.sortDate) return '';
-    var p = e.sortDate.split('-');
-    var hi = _tlLatestDate(e);
-    if (!hi) return '';
-    var lo = _tlAgeAt(new Date(+p[0], +p[1] - 1, +p[2]));
-    hi = _tlAgeAt(hi);
-    if (hi < 0) return '';                  // before I was born
-    lo = Math.max(lo, 0);
-    if (lo === hi) return lo + (lo === 1 ? ' year old' : ' years old');
-    return lo + '–' + hi + ' years old';
-}
+/** Words shown on the list, with my age when my birthday is known. */
+function _tlWhenText(e) { return fdWhenText(e, _tlBirth); }
 
 /** My birthday from the "Me" contact's Birthday important date, or null. Found once per page load. */
 async function _tlLoadBirthday() {
@@ -178,11 +100,6 @@ async function _tlLoadBirthday() {
     } catch (err) { console.error('Timeline: birthday load failed:', err); }
 }
 
-function _tlEndText(e) {
-    if (e.ongoing) return 'Present';
-    if (!e.endYear) return '';
-    return (e.endMonth ? TL_MONTHS[e.endMonth - 1].substr(0, 3) + ' ' : '') + e.endYear;
-}
 
 // ─── Loading ─────────────────────────────────────────────────────────────────
 
@@ -216,7 +133,9 @@ async function _tlLoad() {
     _tlEvents = results[0].docs.map(function(d) { var e = d.data(); e.id = d.id; return e; });
     _tlMemories = results[1].docs.map(function(d) {
         var m = d.data();
-        return { isMemory: true, id: d.id, title: m.title || 'Untitled', dateText: m.dateText || '',
+        return { isMemory: true, id: d.id, title: m.title || 'Untitled', dateText: m.dateText || '', dateNote: m.dateNote || '',
+                 precision: m.precision || '', when: m.when || {}, approx: !!m.approx,
+                 endYear: m.endYear || 0, endMonth: m.endMonth || 0, ongoing: !!m.ongoing,
                  sortDate: m.sortDate || '', placeName: m.location || '', category: '' };
     });
 }
@@ -301,7 +220,7 @@ function _tlFiltered() {
     return rows.filter(function(r) {
         if (cat && cat !== TL_MEMORY && r.category !== cat) return false;
         if (text) {
-            var hay = [r.title, r.placeName, r.whoText, r.notes, r.dateText,
+            var hay = [r.title, r.placeName, r.whoText, r.notes, r.dateText, r.dateNote,
                        r.address ? [r.address.city, r.address.state, r.address.street].join(' ') : ''].join(' ').toLowerCase();
             if (hay.indexOf(text) === -1) return false;
         }
@@ -351,8 +270,9 @@ function _tlCardHtml(r) {
         return '<a class="wo-card tl-card tl-card--memory" href="#memory-edit/' + r.id + '">' +
                    '<div class="wo-card-main">' +
                        '<div class="wo-badges"><span class="web-cat-badge tl-badge-memory">📖 Memory</span>' +
-                           (r.dateText ? '<span class="tl-when">' + _tlEsc(r.dateText) + '</span>' : '') + '</div>' +
+                           (r.sortDate || r.dateText ? '<span class="tl-when">' + _tlEsc(r.sortDate ? _tlWhenText(r) : r.dateText) + '</span>' : '') + '</div>' +
                        '<div class="wo-card-name">' + _tlEsc(r.title) + '</div>' +
+                       (r.dateNote ? '<div class="wo-card-meta">' + _tlEsc(r.dateNote) + '</div>' : '') +
                        (r.placeName ? '<div class="wo-card-meta">📍 ' + _tlEsc(r.placeName) + '</div>' : '') +
                    '</div>' +
                '</a>';
@@ -494,11 +414,6 @@ function _tlOnWhoKeydown(e) {
 
 // ─── Add / edit page (#timeline-event/new, #timeline-event/:id) ──────────────
 
-var TL_PRECISIONS = [
-    ['day', 'Exact day'], ['month', 'Month'], ['season', 'Season'],
-    ['year', 'Year'], ['decade', 'Decade'], ['range', 'Range (not sure)']
-];
-
 async function loadTimelineEventPage(id) {
     var isNew = id === 'new';
     _tlCrumbs([['Timeline', '#timeline'], [isNew ? 'Add Event' : 'Edit Event']]);
@@ -529,10 +444,6 @@ async function loadTimelineEventPage(id) {
             return '<option value="' + _tlEsc(c) + '"' + (c === ev.category ? ' selected' : '') + '>' + _tlEsc(c) + '</option>';
         }).join('') + '<option value="__new__">+ New category…</option>';
 
-    var precOptions = TL_PRECISIONS.map(function(p) {
-        return '<option value="' + p[0] + '"' + (p[0] === ev.precision ? ' selected' : '') + '>' + p[1] + '</option>';
-    }).join('');
-
     var a = ev.address || {};
     var hasAddress = !!(a.street || a.city || a.state || a.zip);
 
@@ -549,23 +460,7 @@ async function loadTimelineEventPage(id) {
                 '<input type="text" id="tlCatNew" class="hidden" placeholder="New category" style="margin-top:8px;">' +
             '</div>' +
 
-            '<div class="form-group">' +
-                '<label for="tlPrecision">When — how sure are you?</label>' +
-                '<select id="tlPrecision">' + precOptions + '</select>' +
-                '<div id="tlWhenFields" class="tl-when-fields"></div>' +
-                '<label class="wo-inline-check"><input type="checkbox" id="tlApprox"' + (ev.approx ? ' checked' : '') + '> ~ About (show it as approximate)</label>' +
-            '</div>' +
-            '<div class="form-group" id="tlSpanRow">' +
-                '<label class="wo-inline-check"><input type="checkbox" id="tlSpan"' + (ev.endYear || ev.ongoing ? ' checked' : '') + '> Lasted a while (has an end — school, job, home)</label>' +
-            '</div>' +
-            '<div class="form-group" id="tlEndGroup">' +
-                '<label>Ended</label>' +
-                '<div class="tl-when-fields">' +
-                    '<select id="tlEndMonth"></select>' +
-                    '<input type="number" id="tlEndYear" placeholder="Year" min="1800" max="2200" value="' + (ev.endYear || '') + '">' +
-                    '<label class="wo-inline-check"><input type="checkbox" id="tlOngoing"' + (ev.ongoing ? ' checked' : '') + '> Still going</label>' +
-                '</div>' +
-            '</div>' +
+            fdWidgetHtml('tl', ev) +      // the When boxes (fuzzydate.js)
 
             '<div class="form-group">' +
                 '<label for="tlPlace">Where</label>' +
@@ -597,26 +492,12 @@ async function loadTimelineEventPage(id) {
             '</div>' +
         '</div>';
 
-    // End month dropdown (blank = year only)
-    document.getElementById('tlEndMonth').innerHTML = '<option value="0">Month (optional)</option>' +
-        TL_MONTHS.map(function(m, i) {
-            return '<option value="' + (i + 1) + '"' + (ev.endMonth === i + 1 ? ' selected' : '') + '>' + m + '</option>';
-        }).join('');
-
-    var w = ev.when || {};
-    _tlRenderWhenFields(ev.precision, w);
-    document.getElementById('tlPrecision').addEventListener('change', function() {
-        _tlRenderWhenFields(this.value, _tlReadWhen());   // keep what was typed where it still fits
-    });
+    fdWidgetWire('tl', ev);
     document.getElementById('tlCat').addEventListener('change', function() {
         var isNewCat = this.value === '__new__';
         document.getElementById('tlCatNew').classList.toggle('hidden', !isNewCat);
         if (isNewCat) document.getElementById('tlCatNew').focus();
     });
-    document.getElementById('tlOngoing').addEventListener('change', _tlSyncEnd);
-    document.getElementById('tlSpan').addEventListener('change', _tlSyncSpan);
-    _tlSyncEnd();
-    _tlSyncSpan();
 
     var who = document.getElementById('tlWho');
     who.addEventListener('input', _tlOnWhoInput);
@@ -636,100 +517,6 @@ async function loadTimelineEventPage(id) {
     }
 }
 
-/** Ending a span with "Still going" ticked makes the end boxes irrelevant. */
-function _tlSyncEnd() {
-    var on = document.getElementById('tlOngoing').checked;
-    document.getElementById('tlEndMonth').disabled = on;
-    document.getElementById('tlEndYear').disabled = on;
-}
-
-/** Show only the boxes that fit the picked precision. */
-function _tlRenderWhenFields(precision, w) {
-    var monthSel = '<select id="tlMonth"><option value="0">Month</option>' + TL_MONTHS.map(function(m, i) {
-        return '<option value="' + (i + 1) + '"' + (parseInt(w.month, 10) === i + 1 ? ' selected' : '') + '>' + m + '</option>';
-    }).join('') + '</select>';
-    var yearIn = function(ph) {
-        return '<input type="number" id="tlYear" placeholder="' + ph + '" min="1800" max="2200" value="' + (w.year || '') + '">';
-    };
-    var html = '';
-    switch (precision) {
-        case 'day':
-            // One box: type 1/2/1968 (month/day/year)
-            html = '<input type="text" id="tlDate" inputmode="numeric" placeholder="M/D/YYYY, e.g. 1/2/1968" autocomplete="off" value="' +
-                   (w.year && w.month && w.day ? w.month + '/' + w.day + '/' + w.year : '') + '">';
-            break;
-        case 'month':
-            html = monthSel + yearIn('Year');
-            break;
-        case 'season':
-            html = '<select id="tlSeason">' + ['spring','summer','fall','winter'].map(function(s) {
-                       return '<option value="' + s + '"' + (w.season === s ? ' selected' : '') + '>' + s.charAt(0).toUpperCase() + s.slice(1) + '</option>';
-                   }).join('') + '</select>' + yearIn('Year');
-            break;
-        case 'year':
-            html = yearIn('Year');
-            break;
-        case 'decade':
-            html = '<select id="tlPart">' + [['', 'Whole decade'], ['early', 'Early'], ['mid', 'Mid'], ['late', 'Late']].map(function(p) {
-                       return '<option value="' + p[0] + '"' + ((w.part || '') === p[0] ? ' selected' : '') + '>' + p[1] + '</option>';
-                   }).join('') + '</select>' +
-                   '<input type="number" id="tlDecade" placeholder="Decade, e.g. 1980" min="1800" max="2200" step="10" value="' + (w.decade || '') + '">';
-            break;
-        case 'range':
-            html = '<input type="number" id="tlYear" placeholder="From year" min="1800" max="2200" value="' + (w.year || '') + '">' +
-                   '<span class="tl-dash">to</span>' +
-                   '<input type="number" id="tlToYear" placeholder="To year" min="1800" max="2200" value="' + (w.toYear || '') + '">';
-            break;
-    }
-    document.getElementById('tlWhenFields').innerHTML = html;
-    var dateBox = document.getElementById('tlDate');
-    if (dateBox) {
-        // Leaving the box spells out what was understood (10/25/26 → 10/25/2026)
-        dateBox.addEventListener('blur', function() {
-            var d = _tlParseDate(this.value);
-            if (d) this.value = d.month + '/' + d.day + '/' + d.year;
-        });
-    }
-    _tlSyncSpan();
-}
-
-/** "Lasted a while" reveals the Ended boxes. A range already has an end, so it hides both. */
-function _tlSyncSpan() {
-    var isRange = document.getElementById('tlPrecision').value === 'range';
-    document.getElementById('tlSpanRow').classList.toggle('hidden', isRange);
-    document.getElementById('tlEndGroup').classList.toggle('hidden', isRange || !document.getElementById('tlSpan').checked);
-}
-
-/** "1/2/1968", "1-2-1968" or "1968-01-02" → {year, month, day}, or null when it isn't a real date. */
-function _tlParseDate(text) {
-    var t = String(text || '').trim(), m, y, mo, d;
-    if ((m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})$/))) {
-        mo = +m[1]; d = +m[2]; y = +m[3];
-        // Two-digit year: up to this year's last two digits means 20xx (26 → 2026), anything later 19xx (68 → 1968)
-        if (m[3].length === 2) y += (y <= new Date().getFullYear() % 100) ? 2000 : 1900;
-    }
-    else if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)))        { y = +m[1]; mo = +m[2]; d = +m[3]; }
-    else return null;
-    var dt = new Date(y, mo - 1, d);
-    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
-    return { year: y, month: mo, day: d };
-}
-
-/** Read whichever date boxes are on screen into a `when` object. */
-function _tlReadWhen() {
-    var val = function(id) { var e = document.getElementById(id); return e ? e.value : ''; };
-    var w = {};
-    if (val('tlYear'))   w.year = parseInt(val('tlYear'), 10);
-    if (val('tlToYear')) w.toYear = parseInt(val('tlToYear'), 10);
-    if (parseInt(val('tlMonth'), 10) > 0) w.month = parseInt(val('tlMonth'), 10);
-    var d = _tlParseDate(val('tlDate'));
-    if (d) { w.year = d.year; w.month = d.month; w.day = d.day; }
-    if (val('tlSeason')) w.season = val('tlSeason');
-    if (val('tlDecade')) w.decade = Math.floor(parseInt(val('tlDecade'), 10) / 10) * 10;
-    if (document.getElementById('tlPart')) w.part = val('tlPart');
-    return w;
-}
-
 async function _tlSave() {
     var title = document.getElementById('tlTitle').value.trim();
     if (!title) { alert('Please say what happened.'); return; }
@@ -740,23 +527,8 @@ async function _tlSave() {
         if (!category) { alert('Please type the new category, or pick one from the list.'); return; }
     }
 
-    var precision = document.getElementById('tlPrecision').value;
-    var when = _tlReadWhen();
-    var sortDate = _tlSortDate(precision, when);
-    if (!sortDate) {
-        alert(precision === 'day'
-            ? 'Please type a real date like 1/2/1968 (or pick a less exact "When").'
-            : 'Please fill in the date boxes (or pick a less exact "When").');
-        return;
-    }
-    if (precision === 'range' && (!when.toYear || when.toYear < when.year)) {
-        alert('The "to" year needs to be the same as or after the "from" year.'); return;
-    }
-
-    var spans = document.getElementById('tlSpan').checked && precision !== 'range';
-    var ongoing = spans && document.getElementById('tlOngoing').checked;
-    var endYear = !spans || ongoing ? 0 : (parseInt(document.getElementById('tlEndYear').value, 10) || 0);
-    var endMonth = endYear ? (parseInt(document.getElementById('tlEndMonth').value, 10) || 0) : 0;
+    var dt = fdWidgetRead('tl');
+    if (dt.error) { alert(dt.error); return; }
 
     // Keep a linked contact only if its "@Name" is still in the Who text
     var whoText = document.getElementById('tlWho').value.trim();
@@ -771,13 +543,13 @@ async function _tlSave() {
         title: title,
         category: category,
         notes: document.getElementById('tlNotes').value.trim(),
-        precision: precision,
-        when: when,
-        approx: document.getElementById('tlApprox').checked,
-        endYear: endYear,
-        endMonth: endMonth,
-        ongoing: ongoing,
-        sortDate: sortDate,
+        precision: dt.precision,
+        when: dt.when,
+        approx: dt.approx,
+        endYear: dt.endYear,
+        endMonth: dt.endMonth,
+        ongoing: dt.ongoing,
+        sortDate: dt.sortDate,
         placeName: document.getElementById('tlPlace').value.trim(),
         address: {
             street: document.getElementById('tlStreet').value.trim(),

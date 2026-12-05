@@ -2781,17 +2781,17 @@ A timeline of my life — schools, jobs, homes, trips, games, races — captured
 
 ### List (`#timeline`)
 - Header button **+ Add Event**.
-- **Search box** — title, place, address, people text, notes, a memory's date text.
+- **Search box** — title, place, address, people text, notes, a memory's date text and date note.
 - **Order menu** — Oldest first (default) / Newest first. Filters are kept while moving around the app (not across reloads).
 - **Category chips** — **All**, the starter categories (always shown) and any in use, each with a count, plus **Memories (n)**. One at a time; tap the picked chip again to clear.
-- Rows are grouped under **decade** headers (1980s) then **year** headers, sorted by `sortDate` (the earliest possible date). Memories with no parsed date go in a **No date** group at the end.
-- **Event card** (whole card opens the edit page): category badge (left), the date text (`~` prefix when approximate; abbreviated months, e.g. "Oct 31, 1998") followed by **my age** in parentheses — "(30 years old)"; a fuzzy date that could be two ages shows "(29–30 years old)"; nothing shows before I was born, and Memory rows show no age — title, 📍 place · street · "City, ST", 👥 who (linked `@Name`s are teal underlined links to `#contact/:id`), notes.
-- **Memory card** (teal left edge, "📖 Memory" badge): memory date text, title, 📍 location. Tapping opens `#memory-edit/:id`. Memories are never edited from Timeline and are not duplicated into `timelineEvents`.
+- Rows are grouped under **decade** headers (1980s) then **year** headers, sorted by `sortDate` (the earliest possible date). Memories with no date go in a **No date** group at the end.
+- **Event card** (whole card opens the edit page): category badge (left), the date text (`~` prefix when approximate; abbreviated months, e.g. "Oct 31, 1998") followed by **my age** in parentheses — "(30 years old)"; a fuzzy date that could be two ages shows "(29–30 years old)"; nothing shows before I was born, and Memory rows show the date and age the same way (from their own picked date) — title, 📍 place · street · "City, ST", 👥 who (linked `@Name`s are teal underlined links to `#contact/:id`), notes.
+- **Memory card** (teal left edge, "📖 Memory" badge): the memory's date (with age, like events), its date note if any, title, 📍 location. Tapping opens `#memory-edit/:id`. Memories are never edited from Timeline and are not duplicated into `timelineEvents`.
 
 ### Add / Edit (`#timeline-event/new`, `#timeline-event/:id`)
 - **What** (required).
 - **Category** — starter list (School, Work, Home, Trip, Sports, Race, Other) + any in use + **+ New category…** (a typed name matching an existing one in any case reuses its spelling). A new event starts in the category the list is filtered to.
-- **When — how sure are you?** A precision menu decides which boxes show: (new events start on Exact day) **Exact day** (one box: type 1/2/1968 or 1/2/68; a two-digit year up to this year's means 20xx, later means 19xx; the box rewrites it with the full year when you leave it), **Month** (month, year), **Season** (season, year), **Year**, **Decade** (Whole / Early / Mid / Late + decade such as 1980), **Range (not sure)** (from year, to year). **~ About** checkbox marks it approximate. The display text ("Fall 1988", "Early 1980s", "1981–1983") is generated, never typed, and nothing invents a day that was not entered.
+- **When — how sure are you?** (the date picker lives in `js/fuzzydate.js` and is shared with Memories — see Memories › When) A precision menu decides which boxes show: (new events start on Exact day) **Exact day** (one box: type 1/2/1968 or 1/2/68; a two-digit year up to this year's means 20xx, later means 19xx; the box rewrites it with the full year when you leave it), **Month** (month, year), **Season** (season, year), **Year**, **Decade** (Whole / Early / Mid / Late + decade such as 1980), **Range (not sure)** (from year, to year). **~ About** checkbox marks it approximate. The display text ("Fall 1988", "Early 1980s", "1981–1983") is generated, never typed, and nothing invents a day that was not entered.
 - **Lasted a while** checkbox (hidden for Range; off for a new event, so a single date is the default; on when editing an event that has an end) — reveals **Ended**: month (optional) + year, or **Still going** (shows "Present"). Unchecking it clears the end. For schools, jobs, homes.
 - **Where** — free text; **Add an address** expander (street, city, state, zip — all optional, city + state alone is fine).
 - **Who** — free text. Plain names stay text. `@` lists contacts flagged "Include in quick mentions", `@@` searches all contacts (same behaviour as the Journal). Picking one inserts `@FirstName` (or nickname) and links the contact. A link is kept only while its `@Name` is still in the text.
@@ -2813,7 +2813,7 @@ Age comes from the **Me** contact's Birthday important date (`peopleImportantDat
 - **Backup**: the Data backup gets a `sharedTimeline` key (`tlsBackupShared`); restore puts it back as private events unless the timeline is shared at that moment (`tlsRestoreShared`).
 
 ### Data Model
-`timelineEvents` (per-user `userCol`, or inside the share while shared; in the backup list and storage breakdown): `title`, `category`, `notes`, `precision`, `when{year,month,day,season,decade,part,toYear}`, `approx`, `endYear`, `endMonth`, `ongoing`, `sortDate`, `placeName`, `address{street,city,state,zip}`, `whoText`, `personIds[]`, `createdAt`. Memories are read from the existing `memories` collection (`title`, `dateText`, `sortDate`, `location`).
+`timelineEvents` (per-user `userCol`, or inside the share while shared; in the backup list and storage breakdown): `title`, `category`, `notes`, `precision`, `when{year,month,day,season,decade,part,toYear}`, `approx`, `endYear`, `endMonth`, `ongoing`, `sortDate`, `placeName`, `address{street,city,state,zip}`, `whoText`, `personIds[]`, `createdAt`. Memories are read from the existing `memories` collection (`title`, `dateText`, `dateNote`, `precision`/`when`/`approx`/`endYear`/`endMonth`/`ongoing`, `sortDate`, `location`).
 
 ---
 
@@ -3088,24 +3088,30 @@ Both routes share the `page-top10list-edit` HTML section.
 ### Memory Edit Page (`#memory-edit/:id`)
 - Always editable — no separate view/read mode
 - Breadcrumb: Thoughts › Memories › [title]
-- Fields (top to bottom): Title · In Progress checkbox · When (free-text date) · Location · Tags · Body textarea · People chips · URLs · Linked Memories
+- Fields (top to bottom): Title · In Progress checkbox · When (date picker, see below) · Date note · Location · Tags · Body textarea · People chips · URLs · Linked Memories
 - **Tags**: pill checkboxes (alphabetical); tap to toggle; "Add tag..." inline input creates new tag on Enter (stored in `memoryTags`, applied immediately); tags saved immediately on change (not debounced)
 - **@-mentions**: type `@Name` in the body textarea; autocomplete dropdown shows only contacts flagged "Include in quick mentions"; type `@@Name` to search the full contact list; Tab or Enter picks first result; tapping an item selects it; selected contacts shown as teal chips (clickable links to `#contact/:id`) below the People section header; chips populated from `userCol('people')`; stored as `mentionedPersonIds[]`
 - **Free-form names (++ trigger)**: type `++Name` or `++"Full Name"` in the body; on space/punctuation the `++` prefix is stripped from the textarea and an amber chip is added below; × button removes the chip; names deduplicated case-insensitively; stored as `mentionedNames[]`; People section hidden until at least one chip exists; full scan runs on blur to catch anything not followed by a space
 - **Linked Memories**: "Linked Memories" section always visible on edit page; each link shows the other memory's title + dateText as a clickable link (navigates to that memory's edit page) with an × unlink button; "Link a Memory" button opens a picker modal with a live search input filtering all memories (excluding current and already-linked); clicking a row in the picker creates a `memoryLinks` doc and closes the modal; links are bidirectional — one doc serves both sides; unlinking deletes the `memoryLinks` doc only (memory docs are untouched)
-- **Help button** (`?`, top-right): opens modal explaining the When field date syntax, `@mention`, and `++Name` shortcuts
+- **Help button** (`?`, top-right): opens modal explaining the When picker, `@mention`, and `++Name` shortcuts
 - **Speak button** above body textarea: toggles Web Speech API continuous recognition; button turns red ("🔴 Listening...") while active; transcribed text is appended to the body with smart capitalization and spacing; hidden if browser doesn't support speech recognition; reuses `initVoiceToText()` from journal.js
 - **URLs**: "Links" section always visible on edit page; each entry shows 🔗 label (or raw URL if no label) as a clickable link + pencil edit button + × delete; pencil or "+ Add URL" opens an inline form (label + URL inputs, Save/Cancel); URLs saved immediately on add/edit/delete (not debounced); stored as `urls[]` array of `{label, url}`
-- **Auto-save**: debounced 1.5 s after last keystroke; saves title, body, dateText, location, inProgress, mentionedPersonIds, mentionedNames (URLs save immediately on change)
+- **Auto-save**: debounced 1.5 s after last keystroke; saves title, body, the When fields (precision/when/approx/endYear/endMonth/ongoing/sortDate/dateText), dateNote, location, inProgress, mentionedPersonIds, mentionedNames (URLs save immediately on change)
 - **Cancel**: if new memory → confirm "Discard this memory?" → delete doc → `#memories`; if existing → confirm "Discard your changes?" → restore original → `#memories`
 - **Delete**: confirm → delete memory doc + all `memoryLinks` referencing it → `#memories`
+
+### When — the shared date picker (`js/fuzzydate.js`)
+- Timeline events and Memories use the **same date code**: precision menu (**Exact day**, **Month**, **Season**, **Year**, **Decade**, **Range (not sure)**; Memories also have **No date / can't remember** first — a new memory starts there), the boxes for the picked precision, **~ About**, and **Lasted a while** → **Ended** (month optional + year, or **Still going**). Element ids are `<prefix>` + `Precision`, `WhenFields`, `Approx`, `Span`, `EndMonth`, `EndYear`, `Ongoing`, … (prefix `tl` on Timeline, `memWhen` on Memories).
+- Helpers: `fdSortDate`, `fdWhenText(e, birth)` (display words, `~` prefix, end, optional age), `fdAgeText`, `fdParseDate` (1/2/1968 style), widget `fdWidgetHtml` / `fdWidgetWire` / `fdWidgetRead` / `fdWidgetSetDisabled`. A year must have four digits (1000–2200) to count.
+- Memories: the picker is drawn into `#memoryEditWhen`; any change auto-saves (1.5 s). A date that is not complete yet (e.g. a half-typed year) saves as "no date" until it is, and the boxes keep what was typed. **Date note** (`dateNote`) is a plain text box under it. View-only shared memories lock the picker. A memory saved before the picker existed (only `dateText`) shows that text in the date note.
+- The Timeline merges memories using their `precision`/`when`/`sortDate`, so ages and "Fall 1987" style text match events.
 
 ### Sort Order
 - `sortOrder` is a float stored per document (initial gap: 10000 per item)
 - Drag assigns midpoint float between neighbors — never updates any other document
-- New memories (no dateText yet) inserted at bottom (`lastSortOrder + 10000`)
-- When `dateText` is filled/changed and the field is blurred, `sortDate` is parsed and `sortOrder` is recalculated to slot the memory in the correct chronological position among existing memories
-- Date parser handles: exact dates, month+year, year-only, season+year, decade prefixes (early/mid/late), named holidays (Christmas, Thanksgiving), two-digit years with apostrophe
+- New memories (no date yet) inserted at bottom (`lastSortOrder + 10000`)
+- When the **When** boxes change and focus leaves them, the new `sortDate` is read from the picker and, only if it differs from the last one, `sortOrder` is recalculated to slot the memory in the correct chronological position among existing memories (no date → bottom)
+- There is no text parser any more: the date is picked, not typed (see **When — the shared date picker** below)
 - Rebalance runs automatically if a gap collapses below 0.0001
 
 ### Data Model
@@ -3115,8 +3121,13 @@ Both routes share the `page-top10list-edit` HTML section.
 |---|---|---|
 | `title` | string | Required; shown in list |
 | `body` | string | Free-form narrative (can be very long) |
-| `dateText` | string | Exactly as typed by user |
-| `sortDate` | string\|null | ISO date derived from dateText on blur — used for sort placement |
+| `precision` | string | `''` (no date) \| `day` \| `month` \| `season` \| `year` \| `decade` \| `range` — same as `timelineEvents` |
+| `when` | map | `{year, month, day, season, decade, part, toYear}` — same as `timelineEvents` |
+| `approx` | bool | "~ About" |
+| `endYear`, `endMonth`, `ongoing` | number, number, bool | optional end of a span ("Lasted a while") |
+| `dateText` | string | Generated display words, e.g. "~ Fall 1987 – 1988" (no age); `''` when there is no complete date |
+| `dateNote` | string | Optional free text in the user's own words ("the summer after Dad retired"); display/search only, never sorted on |
+| `sortDate` | string\|null | Earliest possible date (YYYY-MM-DD) from the picker — used for sort placement and the Timeline |
 | `sortOrder` | float | Manual drag order |
 | `location` | string | Free-form text |
 | `tags` | string[] | Tag names (lowercase); assigned from global `memoryTags` collection |

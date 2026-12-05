@@ -1,5 +1,7 @@
 # Memories Feature Plan
 
+> **Update (Dec 2026):** the free-text When field and its date parser (M3) were replaced by the shared date picker (`js/fuzzydate.js`, same as Timeline) — precision/when/approx/end/sortDate plus an optional `dateNote`. See the Memories section of `MyLife-Functional-Spec.md`. The parser descriptions below are historical.
+
 ## Overview
 A new section under **Thoughts** for capturing personal memories in written form.
 Goal: a memory captures **when**, **where**, **who**, and **what happened**.

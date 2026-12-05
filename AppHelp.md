@@ -1967,7 +1967,8 @@ The status cycles Active -> Managed -> Resolved -> Active. Tap the status badge 
 - A **~** in front of a date means you marked it approximate
 - Your age appears after each event date, like "(30 years old)". If the date is fuzzy it may show a range, like "29–30 years old". It comes from the Birthday on your **Me** contact; with no birthday there, no age shows
 - Items marked **📖 Memory** come from Thoughts → Memories. Tap one to open that memory. Change them there, not here
-- Memories with no date they can be placed by appear under **No date**
+- Memories with no date appear under **No date**
+- Memories show their date the same way events do, including your age when your Me contact has a birthday
 - A name in teal is a contact. Tap it to open their page
 - **Share…** shares your whole timeline (every event, not single ones) with a group — **View only** or **Can edit**. Use it to let someone add events for you. Memories are not part of it. A backup file downloads first
 - Memories are shared separately (Thoughts → Memories). On a shared timeline, a person sees your memories only if you also shared those memories with them
@@ -1982,7 +1983,7 @@ The status cycles Active -> Managed -> Resolved -> Active. Tap the status badge 
 
 ### Quick Help
 - **What** is the only required box
-- **When**: pick how sure you are first, then fill in the boxes that appear. Choose **Exact day** and type it in one box like 1/2/1968 or 1/2/68 (month/day/year). A two-digit year up to this year means 20xx (26 is 2026), later ones mean 19xx (68 is 1968). Choose **Season** for "Fall 1988", **Decade** for "Early 1980s", or **Range (not sure)** for "1981 to 1983". Nothing makes up a day you didn't enter
+- **When**: (Memories use this same picker) pick how sure you are first, then fill in the boxes that appear. Choose **Exact day** and type it in one box like 1/2/1968 or 1/2/68 (month/day/year). A two-digit year up to this year means 20xx (26 is 2026), later ones mean 19xx (68 is 1968). Choose **Season** for "Fall 1988", **Decade** for "Early 1980s", or **Range (not sure)** for "1981 to 1983". Nothing makes up a day you didn't enter
 - Check **~ About** to show the date as approximate
 - **Lasted a while**: check this for things with an end, like a school or job. Boxes for **Ended** appear: pick a year (month is optional), or check **Still going**. Leave it unchecked for a single date
 - **Where**: type a name like "Atlanta" or "Fulton County Stadium". Tap **Add an address** to add a street, city, state, or zip. City and state alone is fine
@@ -4748,7 +4749,7 @@ In the Collections list, collections shared with you show **Can edit** or **View
 
 ### Quick Help
 - Long-form personal memory records -- richer than a journal entry
-- Fields: title, when, location, tags, body text, @mentions, people chips (++ trigger), linked URLs, linked memories
+- Fields: title, when (a date picker as flexible as the Timeline's), date note, location, tags, body text, @mentions, people chips (++ trigger), linked URLs, linked memories
 - "In Progress" flag marks memories you are still writing or that have unfinished details
 - Voice-to-text button in the body area -- tap to speak, transcription appends automatically
 - Share one memory (**Share…** on its page) or all of them (**Share all…** on the list) with Family, Wife or Guest groups
@@ -4769,7 +4770,8 @@ In the Collections list, collections shared with you show **Can edit** or **View
 **Memory edit page -- fields:**
 - **Title** -- the name of this memory (required).
 - **In Progress checkbox** -- marks the memory as still being worked on.
-- **When** -- free-text date field. Enter anything: "Summer 2019", "July 4th, 2022", "Around age 12". No strict format required.
+- **When -- how sure are you?** -- pick how exact you can be, then fill in the boxes that appear: **Exact day** (type 7/4/2022), **Month**, **Season** ("Fall 1987"), **Year**, **Decade** (Early / Mid / Late 1980s) or **Range (not sure)** (1981 to 1983). Choose **No date / can't remember** if you don't know; those memories go at the bottom. **~ About** marks it approximate. **Lasted a while** adds an end (a month and year, or **Still going**) for things like a school year or a job. It is the same picker as the Timeline, and the memory slots into the list in date order when you leave the boxes (you can still drag it).
+- **Date note** -- optional, in your own words ("the summer after Dad retired"). It shows next to the date but does not affect the order.
 - **Location** -- free-text location: "Grandma's house", "Wrigley Field", "Lake Michigan shore".
 - **Tags** -- pill checkboxes shown alphabetically. Tap to toggle a tag on or off. Type in the "Add tag..." input and press Enter to create a new tag instantly. Tags save immediately when toggled.
 - **Body** -- main textarea for the full memory text. Supports all mention triggers below.
@@ -4782,7 +4784,7 @@ In the Collections list, collections shared with you show **Can edit** or **View
 
 **When a memory is shared with you:** a badge under the title says who shared it and **Can edit** or **View only**. With Can edit you change it like your own (new tags you add go with it); you cannot delete it or share it onward. With View only everything is read-only. Links only connect memories shared together, so you never see a link to something not shared with you. People you  show only if they are in your own contacts or shared with you; ++Name chips always show.
 
-**In-page help button:** Tap the `?` button (top-right of the edit page) for a quick-reference modal explaining the When field, @mention, and ++ trigger shortcuts.
+**In-page help button:** Tap the `?` button (top-right of the edit page) for a quick-reference modal explaining the When picker, @mention, and ++ trigger shortcuts.
 
 **Tips:**
 - Use tags consistently -- they are your main retrieval tool. Pick a small set of broad tags ("Family", "Travel", "Childhood", "Friends") and apply them reliably.

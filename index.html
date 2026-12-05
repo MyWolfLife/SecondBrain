@@ -12129,9 +12129,10 @@ export default {
             <div class="modal">
                 <h3>Memory Tips</h3>
                 <div class="memory-help-body">
-                    <p><strong>When field</strong><br>
-                    Type anything — the app uses it to order the memory chronologically.<br>
-                    Examples: <em>Fall of '87</em>, <em>mid 80's</em>, <em>March 1992</em>, <em>Christmas 1988</em>, <em>early 70s</em>.<br>
+                    <p><strong>When — how sure are you?</strong><br>
+                    Pick how exact you can be (exact day, month, season, year, decade, or a range), then fill in the boxes that appear. The app uses it to order the memory chronologically. It works just like the Timeline.<br>
+                    Tick <em>~ About</em> if you are guessing, or <em>Lasted a while</em> for something with an end. Choose <em>No date</em> if you can't remember.<br>
+                    The <em>Date note</em> box is for your own words, like <em>the summer after Dad retired</em>; it doesn't affect the order.<br>
                     You can always drag rows to fine-tune the order.</p>
 
                     <p><strong>@Name — mention a contact</strong><br>
@@ -12245,10 +12246,12 @@ export default {
                 </div>
 
                 <!-- When -->
+                <!-- The date boxes are drawn here by memories.js (shared picker: fuzzydate.js) -->
+                <div id="memoryEditWhen"></div>
                 <div class="memory-field-group">
-                    <label for="memoryEditDateText">When</label>
-                    <input type="text" id="memoryEditDateText"
-                           placeholder="e.g. Fall of '87, mid 80's, March 1992, Christmas 1988">
+                    <label for="memoryEditDateNote">Date note <span style="color:#888;font-weight:normal;">(optional — in your own words)</span></label>
+                    <input type="text" id="memoryEditDateNote"
+                           placeholder="e.g. the summer after Dad retired">
                 </div>
 
                 <!-- Location -->
@@ -12486,7 +12489,8 @@ export default {
     <script src="js/workout-links.js?v=3"></script>
     <script src="js/equipment.js?v=2"></script>
     <script src="js/web-links.js?v=2"></script>
-    <script src="js/timeline.js?v=11"></script>
+    <script src="js/fuzzydate.js?v=1"></script>
+    <script src="js/timeline.js?v=12"></script>
     <script src="js/workout-ai.js?v=9"></script>
     <script src="js/workout-bodymap.js?v=2"></script>
     <script src="js/workout-view.js?v=6"></script>
@@ -12505,7 +12509,7 @@ export default {
     <script src="js/askai.js?v=490"></script>
     <script src="js/thoughts.js?v=489"></script>
     <script src="js/top10lists.js?v=487"></script>
-    <script src="js/memories.js?v=489"></script>
+    <script src="js/memories.js?v=490"></script>
     <script src="js/firebasesetup.js?v=487"></script>
     <script src="js/views.js?v=488"></script>
     <script src="js/help.js?v=488"></script>
@@ -12516,7 +12520,7 @@ export default {
     <script src="js/sharebudget.js?v=1"></script>
     <script src="js/sharechecklist.js?v=4"></script>
     <script src="js/sharecontact.js?v=5"></script>
-    <script src="js/sharememory.js?v=1"></script>
+    <script src="js/sharememory.js?v=2"></script>
     <script src="js/sharethought.js?v=1"></script>
     <script src="js/sharetimeline.js?v=3"></script>
     <script src="js/credentials.js?v=489"></script>

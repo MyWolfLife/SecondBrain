@@ -12,6 +12,7 @@ var _memSortable       = null;   // SortableJS instance on the list page
 var _memCurrentTags    = [];     // live tag names for the memory being edited
 var _memAllTags        = [];     // all tags from memoryTags collection (alphabetical)
 var _memPeopleCache    = null;   // [{id, name, nickname}] — lazy-loaded once
+var _memCurSortDate    = null;   // sortDate the list position was last worked out for (re-slot only when it changes)
 var _memMentionedIds   = new Set(); // person IDs added via @-mention
 var _memFreeformNames  = [];     // plain-text names added via ++Name
 
@@ -74,8 +75,9 @@ function _memRenderList(memories, filterInProgress) {
         var progressTag = m.inProgress
             ? '<span class="memory-in-progress-tag">In Progress</span>'
             : '';
-        var dateSpan = m.dateText
-            ? '<span class="memory-list-date">' + _memEscape(m.dateText) + '</span>'
+        var shownDate = [m.dateText, m.dateNote].filter(Boolean).join(' · ');
+        var dateSpan = shownDate
+            ? '<span class="memory-list-date">' + _memEscape(shownDate) + '</span>'
             : '';
         return '<div class="memory-list-row" data-id="' + m.id + '" data-sort-order="' + (m.sortOrder || 0) + '">' +
             '<span class="memory-drag-handle" title="Drag to reorder">&#8942;</span>' +
@@ -190,6 +192,13 @@ function loadMemoryCreatePage() {
                     title:              title,
                     body:               '',
                     dateText:           '',
+                    dateNote:           '',
+                    precision:          '',
+                    when:               {},
+                    approx:             false,
+                    endYear:            0,
+                    endMonth:           0,
+                    ongoing:            false,
                     sortDate:           null,
                     sortOrder:          sortOrder,
                     location:           '',
@@ -242,6 +251,13 @@ function loadMemoryEditPage(id, opts) {
             title:              data.title              || '',
             body:               data.body               || '',
             dateText:           data.dateText           || '',
+            dateNote:           data.dateNote           || '',
+            precision:          data.precision          || '',
+            when:               Object.assign({}, data.when || {}),
+            approx:             !!data.approx,
+            endYear:            data.endYear            || 0,
+            endMonth:           data.endMonth           || 0,
+            ongoing:            !!data.ongoing,
             sortDate:           data.sortDate           || null,
             sortOrder:          data.sortOrder          || 0,
             location:           data.location           || '',
@@ -281,8 +297,20 @@ function _memPopulateEditFields(data) {
     var ipEl = fld('memoryEditInProgress');
     if (ipEl) ipEl.checked = data.inProgress !== false;
 
-    var dateEl = fld('memoryEditDateText');
-    if (dateEl) dateEl.value = data.dateText || '';
+    // When: the shared date picker (fuzzydate.js). A memory saved before the picker existed has only the
+    // words it was typed with — keep them as the date note so nothing is lost.
+    var whenBox = fld('memoryEditWhen');
+    if (whenBox) {
+        var ev = {
+            precision: data.precision || '', when: data.when || {}, approx: !!data.approx,
+            endYear: data.endYear || 0, endMonth: data.endMonth || 0, ongoing: !!data.ongoing
+        };
+        whenBox.innerHTML = fdWidgetHtml('memWhen', ev, { allowNone: true, label: 'When — how sure are you?', groupClass: 'memory-field-group' });
+        fdWidgetWire('memWhen', ev, { onChange: _memScheduleSave, onBlur: _memHandleDateBlur });
+    }
+    _memCurSortDate = data.sortDate || null;
+    var noteEl = fld('memoryEditDateNote');
+    if (noteEl) noteEl.value = data.dateNote || (!data.precision && data.dateText ? data.dateText : '');
 
     var locEl = fld('memoryEditLocation');
     if (locEl) locEl.value = data.location || '';
@@ -298,7 +326,7 @@ function _memPopulateEditFields(data) {
 function _memWireEditHandlers() {
     var fld = function(id) { return document.getElementById(id); };
 
-    ['memoryEditTitle', 'memoryEditLocation', 'memoryEditBody'].forEach(function(elId) {
+    ['memoryEditTitle', 'memoryEditLocation', 'memoryEditBody', 'memoryEditDateNote'].forEach(function(elId) {
         var el = fld(elId);
         if (!el) return;
         el.oninput = function() {
@@ -311,12 +339,7 @@ function _memWireEditHandlers() {
         };
     });
 
-    // dateText: oninput triggers auto-save; onblur also recalculates sortDate + sortOrder
-    var dateEl = fld('memoryEditDateText');
-    if (dateEl) {
-        dateEl.oninput = _memScheduleSave;
-        dateEl.onblur  = _memHandleDateBlur;
-    }
+    // (the When boxes are wired when they are drawn — see _memPopulateEditFields)
 
     var ipEl = fld('memoryEditInProgress');
     if (ipEl) ipEl.onchange = _memScheduleSave;
@@ -344,13 +367,15 @@ function _memWireEditHandlers() {
     _memInitMentions();
 }
 
-// ── Date blur: recalculate sortDate + sortOrder ────────────
+// ── Date blur: re-slot the memory in the list when its date changed ────────────
 
 function _memHandleDateBlur() {
     if (!_memId || window._memReadOnly) return;
-    var dateEl  = document.getElementById('memoryEditDateText');
-    var dateText = dateEl ? dateEl.value.trim() : '';
-    var newSortDate = _memParseSortDate(dateText);
+    var dt0 = fdWidgetRead('memWhen');
+    if (!dt0) return;
+    var newSortDate = dt0.sortDate || null;
+    if (newSortDate === _memCurSortDate) { _memScheduleSave(); return; }     // same place in the list
+    _memCurSortDate = newSortDate;
 
     // Fetch all other memories (in the same place — private or the same share) to compute correct insertion position
     _mmCol('memories', mmShareOf(_memId)).orderBy('sortOrder', 'asc').get().then(function(snap) {
@@ -364,7 +389,6 @@ function _memHandleDateBlur() {
         clearTimeout(_memSaveTimer);
 
         var data = _memCollectFields();
-        data.sortDate   = newSortDate;
         data.sortOrder  = newSortOrder;
         data.updatedAt  = firebase.firestore.FieldValue.serverTimestamp();
 
@@ -394,15 +418,29 @@ function _memDoSave() {
 
 function _memCollectFields() {
     var fld = function(id) { return document.getElementById(id); };
-    return {
+    // The date: whatever the When boxes make. Boxes that don't make a full date save as "no date" for now
+    // (the half-typed answer stays in the boxes, so nothing is lost while typing).
+    var dt = fdWidgetRead('memWhen');
+    var ok = !!dt && !!dt.sortDate && !dt.error;
+    var dateFields = !dt ? {} : {
+        precision:          dt.precision,
+        when:               dt.when,
+        approx:             dt.approx,
+        endYear:            dt.endYear,
+        endMonth:           dt.endMonth,
+        ongoing:            dt.ongoing,
+        sortDate:           ok ? dt.sortDate : null,
+        dateText:           ok ? fdWhenText(dt) : ''           // the words shown on lists, e.g. "Fall 1988"
+    };
+    return Object.assign(dateFields, {
         title:              (fld('memoryEditTitle')      || {}).value || '',
         body:               (fld('memoryEditBody')       || {}).value || '',
-        dateText:           (fld('memoryEditDateText')   || {}).value || '',
+        dateNote:           (fld('memoryEditDateNote')   || {}).value || '',
         location:           (fld('memoryEditLocation')   || {}).value || '',
         inProgress:         !!((fld('memoryEditInProgress') || {}).checked),
         mentionedPersonIds: Array.from(_memMentionedIds),
         mentionedNames:     _memFreeformNames.slice()
-    };
+    });
 }
 
 // ── Cancel ────────────────────────────────────────────────
@@ -453,81 +491,8 @@ function _memHandleDelete() {
 }
 
 // ============================================================
-// M3 — DATE PARSER + SORT ORDER
+// M3 — SORT ORDER (the date itself is picked with the shared date widget — fuzzydate.js)
 // ============================================================
-
-var _MEM_MONTHS = {
-    january:1, february:2, march:3, april:4, may:5, june:6,
-    july:7, august:8, september:9, october:10, november:11, december:12,
-    jan:1, feb:2, mar:3, apr:4, jun:6, jul:7, aug:8,
-    sep:9, oct:10, nov:11, dec:12
-};
-var _MEM_SEASONS = { spring:'04', summer:'07', fall:'10', autumn:'10', winter:'01' };
-
-function _memParseSortDate(text) {
-    if (!text) return null;
-    var t = text.toLowerCase().trim().replace(/\s+/g, ' ');
-    var m;
-
-    // ISO: 1990-06-15
-    if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
-
-    // Month Day, Year — "june 15, 1990" / "june 15 1990"
-    m = t.match(/^([a-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
-    if (m && _MEM_MONTHS[m[1]]) {
-        return m[3] + '-' + _memPad(_MEM_MONTHS[m[1]]) + '-' + _memPad(parseInt(m[2]));
-    }
-
-    // Named holidays + year
-    m = t.match(/christmas\s+(\d{4})/);   if (m) return m[1] + '-12-25';
-    m = t.match(/thanksgiving\s+(\d{4})/); if (m) return m[1] + '-11-01';
-    m = t.match(/new year'?s?\s+(\d{4})/); if (m) return m[1] + '-01-01';
-    m = t.match(/easter\s+(\d{4})/);       if (m) return m[1] + '-04-01';
-
-    // Month + Year — "march 1992"
-    m = t.match(/^([a-z]+)\s+(\d{4})$/);
-    if (m && _MEM_MONTHS[m[1]]) {
-        return m[2] + '-' + _memPad(_MEM_MONTHS[m[1]]) + '-01';
-    }
-
-    // Season [of/in] ['YY | YYYY] — "fall of '87" / "summer 1994" / "spring '01"
-    m = t.match(/^(spring|summer|fall|autumn|winter)(?:\s+(?:of|in))?\s+(?:'(\d{2})|(\d{4}))$/);
-    if (m) {
-        var yr = m[3] || _memExpandYear(m[2]);
-        return yr + '-' + _MEM_SEASONS[m[1]] + '-01';
-    }
-    // Season with no year — "last fall", "one summer" → null (can't sort)
-    m = t.match(/^(spring|summer|fall|autumn|winter)$/);
-    if (m) return null;
-
-    // Decade prefix — "early 80's" / "mid 1980s" / "late 70s"
-    m = t.match(/^(early|mid|late)\s+(\d{2,4})(?:'?s)?$/);
-    if (m) {
-        var n = parseInt(m[2]);
-        if (n < 100) n = (n >= 30 ? 1900 : 2000) + n;
-        n = Math.floor(n / 10) * 10;
-        var offset = m[1] === 'early' ? 0 : m[1] === 'mid' ? 4 : 7;
-        return (n + offset) + '-01-01';
-    }
-
-    // Year only — "1995"
-    if (/^\d{4}$/.test(t)) return t + '-01-01';
-
-    // Two-digit year with apostrophe — "'87"
-    m = t.match(/^'(\d{2})$/);
-    if (m) return _memExpandYear(m[1]) + '-01-01';
-
-    return null;
-}
-
-function _memExpandYear(twoDigit) {
-    var n = parseInt(twoDigit);
-    return String(n >= 30 ? 1900 + n : 2000 + n);
-}
-
-function _memPad(n) {
-    return String(n).padStart(2, '0');
-}
 
 // Calculate a sortOrder float that slots newSortDate between the right neighbors.
 // others: [{sortOrder, sortDate}] sorted by sortOrder asc, excluding the current memory.
