@@ -1986,6 +1986,7 @@ The status cycles Active -> Managed -> Resolved -> Active. Tap the status badge 
 - **When**: (Memories use this same picker) pick how sure you are first, then fill in the boxes that appear. Choose **Exact day** and type it in one box like 1/2/1968 or 1/2/68 (month/day/year). A two-digit year up to this year means 20xx (26 is 2026), later ones mean 19xx (68 is 1968). Choose **Season** for "Fall 1988", **Decade** for "Early 1980s", or **Range (not sure)** for "1981 to 1983". Nothing makes up a day you didn't enter
 - Check **~ About** to show the date as approximate
 - **Lasted a while**: check this for things with an end, like a school or job. Boxes for **Ended** appear: pick a year (month is optional), or check **Still going**. Leave it unchecked for a single date
+- **Place**: optionally link one of your saved places. Search for it (your saved places first, then Foursquare), or choose **➕ Add "…" as a new place**. It shows as a chip — tap the name to open the place, **×** to remove it. Choosing one fills **Where** if that is empty
 - **Where**: type a name like "Atlanta" or "Fulton County Stadium". Tap **Add an address** to add a street, city, state, or zip. City and state alone is fine
 - **Who**: type names as plain text. Type **@** to pick from your quick-mention contacts, or **@@** to search all contacts. A picked contact becomes a link. Names you just type (like "Roger") stay as text
 - **Delete** removes the event
@@ -4756,7 +4757,7 @@ In the Collections list, collections shared with you show **Can edit** or **View
 
 ### Quick Help
 - Long-form personal memory records -- richer than a journal entry
-- Fields: title, when (a date picker as flexible as the Timeline's), date note, location, tags, body text, @mentions, people chips (++ trigger), linked URLs, linked memories
+- Fields: title, when (a date picker as flexible as the Timeline's), date note, location, places, tags, body text, @mentions, people chips (++ trigger), linked URLs, linked memories
 - "In Progress" flag marks memories you are still writing or that have unfinished details
 - Voice-to-text button in the body area -- tap to speak, transcription appends automatically
 - Share one memory (**Share…** on its page) or all of them (**Share all…** on the list) with Family, Wife or Guest groups
@@ -4780,6 +4781,7 @@ In the Collections list, collections shared with you show **Can edit** or **View
 - **When -- how sure are you?** -- pick how exact you can be, then fill in the boxes that appear: **Exact day** (type 7/4/2022), **Month**, **Season** ("Fall 1987"), **Year**, **Decade** (Early / Mid / Late 1980s) or **Range (not sure)** (1981 to 1983). Choose **No date / can't remember** if you don't know; those memories go at the bottom. **~ About** marks it approximate. **Lasted a while** adds an end (a month and year, or **Still going**) for things like a school year or a job. It is the same picker as the Timeline, and the memory slots into the list in date order when you leave the boxes (you can still drag it).
 - **Date note** -- optional, in your own words ("the summer after Dad retired"). It shows next to the date but does not affect the order.
 - **Location** -- free-text location: "Grandma's house", "Wrigley Field", "Lake Michigan shore".
+- **Places** -- link any number of your saved places to the memory. Search by name (your saved places first, then Foursquare; the optional **Near** box points the search at a city), or choose **➕ Add "…" as a new place** to save just a name. Each shows as a chip; tap the name to open the place, **×** to remove it. Saves automatically. On a memory shared with you the places are shown but can't be changed or opened.
 - **Tags** -- pill checkboxes shown alphabetically. Tap to toggle a tag on or off. Type in the "Add tag..." input and press Enter to create a new tag instantly. Tags save immediately when toggled.
 - **Body** -- main textarea for the full memory text. Supports all mention triggers below.
 - **Voice-to-text** -- tap the microphone button above the body to start speaking. Transcription appends to the body continuously. Tap again to stop.

@@ -193,6 +193,7 @@ function loadMemoryCreatePage() {
                     body:               '',
                     dateText:           '',
                     dateNote:           '',
+                    places:             [],
                     precision:          '',
                     when:               {},
                     approx:             false,
@@ -252,6 +253,7 @@ function loadMemoryEditPage(id, opts) {
             body:               data.body               || '',
             dateText:           data.dateText           || '',
             dateNote:           data.dateNote           || '',
+            places:             (data.places || []).map(function(p) { return { id: p.id, name: p.name || '' }; }),
             precision:          data.precision          || '',
             when:               Object.assign({}, data.when || {}),
             approx:             !!data.approx,
@@ -308,6 +310,14 @@ function _memPopulateEditFields(data) {
         whenBox.innerHTML = fdWidgetHtml('memWhen', ev, { allowNone: true, label: 'When — how sure are you?', groupClass: 'memory-field-group' });
         fdWidgetWire('memWhen', ev, { onChange: _memScheduleSave, onBlur: _memHandleDateBlur });
     }
+    // Places: any number of saved places (placepicker.js). Chip names only link for memories I own — a shared
+    // memory's places belong to the owner.
+    ppMount('memoryEditPlaces', {
+        multi: true,
+        items: data.places || [],
+        onChange: _memScheduleSave,
+        canOpen: typeof mmRoleFor !== 'function' || mmRoleFor(_memId) === 'owner'
+    });
     _memCurSortDate = data.sortDate || null;
     var noteEl = fld('memoryEditDateNote');
     if (noteEl) noteEl.value = data.dateNote || (!data.precision && data.dateText ? data.dateText : '');
@@ -432,6 +442,9 @@ function _memCollectFields() {
         sortDate:           ok ? dt.sortDate : null,
         dateText:           ok ? fdWhenText(dt) : ''           // the words shown on lists, e.g. "Fall 1988"
     };
+    if (document.getElementById('memoryEditPlaces') && document.querySelector('#memoryEditPlaces .pp-chips')) {
+        dateFields.places = ppItems('memoryEditPlaces');
+    }
     return Object.assign(dateFields, {
         title:              (fld('memoryEditTitle')      || {}).value || '',
         body:               (fld('memoryEditBody')       || {}).value || '',

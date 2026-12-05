@@ -2793,6 +2793,7 @@ A timeline of my life — schools, jobs, homes, trips, games, races — captured
 - **Category** — starter list (School, Work, Home, Trip, Sports, Race, Other) + any in use + **+ New category…** (a typed name matching an existing one in any case reuses its spelling). A new event starts in the category the list is filtered to.
 - **When — how sure are you?** (the date picker lives in `js/fuzzydate.js` and is shared with Memories — see Memories › When) A precision menu decides which boxes show: (new events start on Exact day) **Exact day** (one box: type 1/2/1968 or 1/2/68; a two-digit year up to this year's means 20xx, later means 19xx; the box rewrites it with the full year when you leave it), **Month** (month, year), **Season** (season, year), **Year**, **Decade** (Whole / Early / Mid / Late + decade such as 1980), **Range (not sure)** (from year, to year). **~ About** checkbox marks it approximate. The display text ("Fall 1988", "Early 1980s", "1981–1983") is generated, never typed, and nothing invents a day that was not entered.
 - **Lasted a while** checkbox (hidden for Range; off for a new event, so a single date is the default; on when editing an event that has an end) — reveals **Ended**: month (optional) + year, or **Still going** (shows "Present"). Unchecking it clears the end. For schools, jobs, homes.
+- **Place** (optional) — links ONE of my saved places (`js/placepicker.js`, same picker as Memories, single mode): search my places + Foursquare, or **➕ Add “text” as a new place**; the chosen place shows as a chip (name opens the place; × removes it). Picking one fills **Where** when it is empty. Saved as `placeId` + `placeLinkName` (name when linked). The list card's place name becomes a link to the place. On someone else's shared timeline the picker is read-only and the link is not clickable (those are the owner's places).
 - **Where** — free text; **Add an address** expander (street, city, state, zip — all optional, city + state alone is fine).
 - **Who** — free text. Plain names stay text. `@` lists contacts flagged "Include in quick mentions", `@@` searches all contacts (same behaviour as the Journal). Picking one inserts `@FirstName` (or nickname) and links the contact. A link is kept only while its `@Name` is still in the text.
 - **Notes**, Save / Cancel / Delete (edit only).
@@ -2813,7 +2814,7 @@ Age comes from the **Me** contact's Birthday important date (`peopleImportantDat
 - **Backup**: the Data backup gets a `sharedTimeline` key (`tlsBackupShared`); restore puts it back as private events unless the timeline is shared at that moment (`tlsRestoreShared`).
 
 ### Data Model
-`timelineEvents` (per-user `userCol`, or inside the share while shared; in the backup list and storage breakdown): `title`, `category`, `notes`, `precision`, `when{year,month,day,season,decade,part,toYear}`, `approx`, `endYear`, `endMonth`, `ongoing`, `sortDate`, `placeName`, `address{street,city,state,zip}`, `whoText`, `personIds[]`, `createdAt`. Memories are read from the existing `memories` collection (`title`, `dateText`, `dateNote`, `precision`/`when`/`approx`/`endYear`/`endMonth`/`ongoing`, `sortDate`, `location`).
+`timelineEvents` (per-user `userCol`, or inside the share while shared; in the backup list and storage breakdown): `title`, `category`, `notes`, `precision`, `when{year,month,day,season,decade,part,toYear}`, `approx`, `endYear`, `endMonth`, `ongoing`, `sortDate`, `placeName`, `placeId`, `placeLinkName`, `address{street,city,state,zip}`, `whoText`, `personIds[]`, `createdAt`. Memories are read from the existing `memories` collection (`title`, `dateText`, `dateNote`, `precision`/`when`/`approx`/`endYear`/`endMonth`/`ongoing`, `sortDate`, `location`).
 
 ---
 
@@ -3097,7 +3098,7 @@ Both routes share the `page-top10list-edit` HTML section.
 ### Memory Edit Page (`#memory-edit/:id`)
 - Always editable — no separate view/read mode
 - Breadcrumb: Thoughts › Memories › [title]
-- Fields (top to bottom): Title · In Progress checkbox · When (date picker, see below) · Date note · Location · Tags · Body textarea · People chips · URLs · Linked Memories
+- Fields (top to bottom): Title · In Progress checkbox · When (date picker, see below) · Date note · Location · Places · Tags · Body textarea · People chips · URLs · Linked Memories
 - **Tags**: pill checkboxes (alphabetical); tap to toggle; "Add tag..." inline input creates new tag on Enter (stored in `memoryTags`, applied immediately); tags saved immediately on change (not debounced)
 - **@-mentions**: type `@Name` in the body textarea; autocomplete dropdown shows only contacts flagged "Include in quick mentions"; type `@@Name` to search the full contact list; Tab or Enter picks first result; tapping an item selects it; selected contacts shown as teal chips (clickable links to `#contact/:id`) below the People section header; chips populated from `userCol('people')`; stored as `mentionedPersonIds[]`
 - **Free-form names (++ trigger)**: type `++Name` or `++"Full Name"` in the body; on space/punctuation the `++` prefix is stripped from the textarea and an amber chip is added below; × button removes the chip; names deduplicated case-insensitively; stored as `mentionedNames[]`; People section hidden until at least one chip exists; full scan runs on blur to catch anything not followed by a space
@@ -3139,6 +3140,7 @@ Both routes share the `page-top10list-edit` HTML section.
 | `sortDate` | string\|null | Earliest possible date (YYYY-MM-DD) from the picker — used for sort placement and the Timeline |
 | `sortOrder` | float | Manual drag order |
 | `location` | string | Free-form text |
+| `places` | `{id, name}`[] | Linked saved places (`placepicker.js`, multi). `name` is the name when picked, refreshed from the live place when it can be opened; shown as chips (name links to `#place/:id` for my own memories, plain on shared ones). View-only memories lock the picker. Search/new places go through `placesSearchByName` / `placesSaveNew` / `placeCol().add` |
 | `tags` | string[] | Tag names (lowercase); assigned from global `memoryTags` collection |
 | `mentionedPersonIds` | string[] | Contact IDs from @-mentions (M5) |
 | `mentionedNames` | string[] | Free-form names from ++Name (M6) |

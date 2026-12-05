@@ -16,7 +16,7 @@
 //     approx (bool — "about"),
 //     endYear, endMonth (0 = year only), ongoing (bool)   — optional end of a span (school, a job)
 //     sortDate  'YYYY-MM-DD' earliest possible date (what the list sorts by),
-//     placeName, address { street, city, state, zip },
+//     placeName, placeId, placeLinkName (one linked saved place, optional), address { street, city, state, zip },
 //     whoText (raw text; "@Name" marks a linked contact), personIds[],
 //     createdAt }
 //
@@ -298,7 +298,14 @@ function _tlPlaceLine(r) {
     var a = r.address || {};
     var cityState = [a.city, a.state].filter(Boolean).join(', ');
     var parts = [r.placeName, a.street, cityState].filter(Boolean);
-    return parts.length ? '<div class="wo-card-meta">📍 ' + parts.map(_tlEsc).join(' · ') + '</div>' : '';
+    if (!parts.length) return '';
+    var shown = parts.map(_tlEsc);
+    // A linked place: its name (the first part, when it is the place name) opens the place. The card is itself a link,
+    // so the click is kept from also opening the event.
+    if (r.placeId && !tlIsForeign() && r.placeName && parts[0] === r.placeName) {
+        shown[0] = '<span class="tl-person" onclick="event.preventDefault();event.stopPropagation();location.hash=\'#place/' + _tlEsc(r.placeId) + '\'">' + shown[0] + '</span>';
+    }
+    return '<div class="wo-card-meta">📍 ' + shown.join(' · ') + '</div>';
 }
 
 /** Who text with each linked "@Name" turned into a chip link to the contact. The card itself is a link,
@@ -463,6 +470,10 @@ async function loadTimelineEventPage(id) {
             fdWidgetHtml('tl', ev) +      // the When boxes (fuzzydate.js)
 
             '<div class="form-group">' +
+                '<label>Place <span style="color:#888;font-weight:normal;">(optional — one of your saved places)</span></label>' +
+                '<div id="tlPlacePick"></div>' +
+            '</div>' +
+            '<div class="form-group">' +
                 '<label for="tlPlace">Where</label>' +
                 '<input type="text" id="tlPlace" placeholder="e.g. Atlanta-Fulton County Stadium, Atlanta, Decatur" value="' + _tlEsc(ev.placeName) + '">' +
                 '<details class="tl-address"' + (hasAddress ? ' open' : '') + '>' +
@@ -493,6 +504,19 @@ async function loadTimelineEventPage(id) {
         '</div>';
 
     fdWidgetWire('tl', ev);
+
+    // One linked place (placepicker.js). Picking one fills "Where" if it is empty. Someone else's timeline: my places
+    // are not theirs to pick or open, so it only shows the place that was linked.
+    ppMount('tlPlacePick', {
+        multi: false,
+        items: ev.placeId ? [{ id: ev.placeId, name: ev.placeLinkName || ev.placeName || '' }] : [],
+        readOnly: tlIsForeign() || !tlCanEdit(),
+        canOpen: !tlIsForeign(),
+        onChange: function(items) {
+            var where = document.getElementById('tlPlace');
+            if (items.length && where && !where.value.trim()) where.value = items[0].name;
+        }
+    });
     document.getElementById('tlCat').addEventListener('change', function() {
         var isNewCat = this.value === '__new__';
         document.getElementById('tlCatNew').classList.toggle('hidden', !isNewCat);
@@ -551,6 +575,8 @@ async function _tlSave() {
         ongoing: dt.ongoing,
         sortDate: dt.sortDate,
         placeName: document.getElementById('tlPlace').value.trim(),
+        placeId: (ppItems('tlPlacePick')[0] || {}).id || '',
+        placeLinkName: (ppItems('tlPlacePick')[0] || {}).name || '',
         address: {
             street: document.getElementById('tlStreet').value.trim(),
             city:   document.getElementById('tlCity').value.trim(),

@@ -222,6 +222,7 @@ function mmRenderEditControls(memoryId) {
         if (el) el.readOnly = ro;
     });
     fdWidgetSetDisabled('memWhen', ro);       // the When boxes (fuzzydate.js)
+    ppSetReadOnly('memoryEditPlaces', ro);    // the Places picker (placepicker.js)
     var ip = document.getElementById('memoryEditInProgress');
     if (ip) ip.disabled = ro;
 
