@@ -276,6 +276,8 @@
             <button class="sb-home-btn" id="sbHomeBtn">⚡ QuickLog — Tell me something</button>
             <!-- Quick Check-In button -->
             <button class="checkin-home-btn" onclick="openCheckIn()">📍 Check In</button>
+            <!-- Quick memory capture -->
+            <button class="checkin-home-btn" style="background:#7c3aed;" onclick="memQuickOpen()">💭 I remember…</button>
 
             <!-- Favorites shortcut cards — populated by favorites.js -->
             <div id="favoritesSection"></div>
@@ -12113,6 +12115,20 @@ export default {
              MEMORIES MODALS
              ══════════════════════════════════════════════ -->
 
+        <!-- Memories: quick "I remember…" capture -->
+        <div class="modal-overlay hidden" id="memQuickModal">
+            <div class="modal">
+                <h3>💭 I remember…</h3>
+                <textarea id="memQuickBody" rows="5" style="width:100%;box-sizing:border-box;"
+                    placeholder="Jot it down now — flesh it out later."></textarea>
+                <button class="btn btn-secondary memory-speak-btn" id="memQuickSpeakBtn" type="button">🎤 Speak</button>
+                <div class="modal-buttons">
+                    <button class="btn btn-secondary" onclick="closeModal('memQuickModal')">Cancel</button>
+                    <button class="btn btn-primary" id="memQuickSaveBtn" onclick="memQuickSave()">Save</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Memories: Link Picker -->
         <div class="modal-overlay hidden" id="memoryLinkPickerModal">
             <div class="modal">
@@ -12206,9 +12222,11 @@ export default {
                     <label class="mem-filter-label">
                         <input type="checkbox" id="memoriesInProgressFilter"> In Progress only
                     </label>
+                    <button class="btn btn-secondary" id="memQuickBtn" onclick="memQuickOpen()">💭 I remember…</button>
                     <button class="btn btn-primary" id="addMemoryBtn">+ New Memory</button>
                 </div>
             </div>
+            <div id="memoriesTagBar" class="mem-tag-bar"></div>
             <div id="memoriesList" class="memories-list"></div>
         </section>
 
@@ -12518,7 +12536,7 @@ export default {
     <script src="js/askai.js?v=490"></script>
     <script src="js/thoughts.js?v=489"></script>
     <script src="js/top10lists.js?v=487"></script>
-    <script src="js/memories.js?v=491"></script>
+    <script src="js/memories.js?v=492"></script>
     <script src="js/firebasesetup.js?v=487"></script>
     <script src="js/views.js?v=488"></script>
     <script src="js/help.js?v=488"></script>
@@ -12529,7 +12547,7 @@ export default {
     <script src="js/sharebudget.js?v=1"></script>
     <script src="js/sharechecklist.js?v=4"></script>
     <script src="js/sharecontact.js?v=5"></script>
-    <script src="js/sharememory.js?v=3"></script>
+    <script src="js/sharememory.js?v=4"></script>
     <script src="js/sharethought.js?v=1"></script>
     <script src="js/sharetimeline.js?v=3"></script>
     <script src="js/shareplaces.js?v=1"></script>

@@ -15,6 +15,7 @@ var _memPeopleCache    = null;   // [{id, name, nickname}] — lazy-loaded once
 var _memCurSortDate    = null;   // sortDate the list position was last worked out for (re-slot only when it changes)
 var _memMentionedIds   = new Set(); // person IDs added via @-mention
 var _memFreeformNames  = [];     // plain-text names added via ++Name
+var _memTagFilter      = '';     // tag chosen on the list page ('' = All); kept while moving list ↔ memory
 
 // ============================================================
 // LIST PAGE — #memories
@@ -33,10 +34,7 @@ function loadMemoriesPage() {
     var filterEl = document.getElementById('memoriesInProgressFilter');
     if (filterEl) {
         filterEl.checked = false;
-        filterEl.onchange = function() {
-            _memRenderList(_memCachedList, filterEl.checked);
-            mmRenderSharedWithMe(filterEl.checked);
-        };
+        filterEl.onchange = function() { _memRefreshList(); };
     }
 
     mmRenderListControls();
@@ -46,8 +44,7 @@ function loadMemoriesPage() {
         _memCachedList = snap.docs.map(function(doc) {
             return Object.assign({ id: doc.id }, doc.data());
         });
-        var filter = document.getElementById('memoriesInProgressFilter');
-        _memRenderList(_memCachedList, filter && filter.checked);
+        _memRefreshList(true);
         _memInitDragSort();
     }).catch(function(err) {
         console.error('loadMemoriesPage error:', err);
@@ -56,17 +53,59 @@ function loadMemoriesPage() {
     });
 }
 
+/** Re-draws my list, the tag chips and the Shared-with-me block from the current In Progress + tag filters. */
+function _memRefreshList(skipShared) {
+    var f = document.getElementById('memoriesInProgressFilter');
+    var inProg = !!(f && f.checked);
+    _memRenderList(_memCachedList, inProg);
+    if (!skipShared) mmRenderSharedWithMe(inProg);
+    memRenderTagBar();
+}
+
+/** Tag chips (with counts) built from the memories being shown — mine and shared with me. */
+function memRenderTagBar() {
+    var bar = document.getElementById('memoriesTagBar');
+    if (!bar) return;
+    var f = document.getElementById('memoriesInProgressFilter');
+    var inProg = !!(f && f.checked);
+    var counts = {};
+    var all = _memCachedList.concat((typeof _mmSharedList !== 'undefined' ? _mmSharedList : []).map(function(m) { return m.data; }));
+    all.forEach(function(m) {
+        if (inProg && !m.inProgress) return;
+        (m.tags || []).forEach(function(t) { counts[t] = (counts[t] || 0) + 1; });
+    });
+    var names = Object.keys(counts).sort();
+    if (_memTagFilter && !counts[_memTagFilter]) names.push(_memTagFilter);   // keep the chosen chip visible even at 0
+    if (!names.length) { bar.innerHTML = ''; return; }
+    var html = '<button class="memory-tag-pill' + (_memTagFilter ? '' : ' active') + '" onclick="memSetTagFilter(\'\')">All</button>';
+    names.forEach(function(t) {
+        html += '<button class="memory-tag-pill' + (t === _memTagFilter ? ' active' : '') + '" data-tag="' + _memEscape(t) + '">' +
+            _memEscape(t) + ' (' + (counts[t] || 0) + ')</button>';
+    });
+    bar.innerHTML = html;
+    bar.querySelectorAll('[data-tag]').forEach(function(b) {
+        b.onclick = function() { memSetTagFilter(b.getAttribute('data-tag')); };
+    });
+}
+
+function memSetTagFilter(tag) {
+    _memTagFilter = tag || '';
+    _memRefreshList();
+}
+
 function _memRenderList(memories, filterInProgress) {
     var container = document.getElementById('memoriesList');
     if (!container) return;
 
-    var list = filterInProgress
-        ? memories.filter(function(m) { return m.inProgress; })
-        : memories;
+    var list = memories.filter(function(m) {
+        return (!filterInProgress || m.inProgress) &&
+               (!_memTagFilter || (m.tags || []).indexOf(_memTagFilter) !== -1);
+    });
 
     if (list.length === 0) {
         container.innerHTML = '<p class="memory-empty-msg">' +
-            (filterInProgress ? 'No in-progress memories.' : 'No memories yet. Click "+ New Memory" to add one.') +
+            (_memTagFilter ? 'No memories with the tag "' + _memEscape(_memTagFilter) + '".' :
+             filterInProgress ? 'No in-progress memories.' : 'No memories yet. Click "+ New Memory" to add one.') +
             '</p>';
         return;
     }
@@ -1185,4 +1224,79 @@ function _memEscape(str) {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+}
+
+
+// ============================================================
+// QUICK "I REMEMBER…" CAPTURE
+// ============================================================
+
+function memQuickOpen() {
+    var ta = document.getElementById('memQuickBody');
+    if (!ta) return;
+    ta.value = '';
+    openModal('memQuickModal');
+    initVoiceToText('memQuickBody', 'memQuickSpeakBtn');
+    setTimeout(function() { ta.focus(); }, 100);
+}
+
+/** Title = first sentence, or the first ~60 characters cut at a word boundary + "…". */
+function _memQuickTitle(text) {
+    var t = text.trim().replace(/\s+/g, ' ');
+    var m = t.match(/^(.+?[.!?])(\s|$)/);
+    var s = m ? m[1] : t;
+    if (s.length <= 60) return (m || s.length === t.length) ? s : s + '…';
+    var cut = s.slice(0, 60);
+    var sp = cut.lastIndexOf(' ');
+    if (sp > 20) cut = cut.slice(0, sp);
+    return cut.replace(/[\s,;:]+$/, '') + '…';
+}
+
+async function memQuickSave() {
+    var ta  = document.getElementById('memQuickBody');
+    var btn = document.getElementById('memQuickSaveBtn');
+    var body = ta ? ta.value : '';
+    if (!body.trim()) { if (ta) ta.focus(); return; }
+    if (btn) btn.disabled = true;
+    try {
+        await mmLoad();
+        var sid = _mmShareForNew('memories');       // same place a "+ New Memory" goes
+        var snap = await _mmCol('memories', sid).orderBy('sortOrder', 'asc').get();
+        var others = snap.docs.map(function(d) {
+            return { sortOrder: d.data().sortOrder || 0, sortDate: d.data().sortDate || null };
+        });
+        var ref = await _mmCol('memories', sid).add({
+            title: _memQuickTitle(body), body: body,
+            dateText: '', dateNote: '', places: [], precision: '', when: {}, approx: false,
+            endYear: 0, endMonth: 0, ongoing: false, sortDate: null,
+            sortOrder: _memCalcSortOrder(null, others),
+            location: '', tags: ['seed'], mentionedPersonIds: [], mentionedNames: [], urls: [],
+            inProgress: true,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        if (sid) _mmIdx.memories[ref.id] = sid;
+
+        // Make sure the "seed" tag exists where this memory lives
+        var tags = await _mmCol('memoryTags', sid).get();
+        var has = tags.docs.some(function(d) { return d.data().name === 'seed'; });
+        if (!has) await _mmCol('memoryTags', sid).add({ name: 'seed', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+
+        closeModal('memQuickModal');
+        _memToast('Saved');
+        if ((window.location.hash || '') === '#memories') loadMemoriesPage();   // show it in the list
+    } catch (err) {
+        console.error('memQuickSave error:', err);
+        alert('Error saving. Please try again.');
+    }
+    if (btn) btn.disabled = false;
+}
+
+function _memToast(msg) {
+    var el = document.createElement('div');
+    el.textContent = msg;
+    el.style.cssText = 'position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#333;color:#fff;' +
+        'padding:10px 20px;border-radius:20px;z-index:100000;font-size:0.95rem;';
+    document.body.appendChild(el);
+    setTimeout(function() { el.remove(); }, 1800);
 }

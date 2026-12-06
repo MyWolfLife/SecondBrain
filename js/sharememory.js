@@ -290,7 +290,8 @@ async function mmRenderSharedWithMe(inProgressOnly) {
         list.parentNode.insertBefore(wrap, list);
     }
     if (inProgressOnly === undefined) _mmSharedList = await mmSharedWithMe();
-    var items = _mmSharedList.filter(function(m) { return !inProgressOnly || m.data.inProgress; })
+    var tagF = (typeof _memTagFilter !== 'undefined') ? _memTagFilter : '';
+    var items = _mmSharedList.filter(function(m) { return (!inProgressOnly || m.data.inProgress) && (!tagF || (m.data.tags || []).indexOf(tagF) !== -1); })
         .sort(function(a, b) { return (a.data.sortOrder || 0) - (b.data.sortOrder || 0); });
     if (!_mmSharedList.length) { wrap.innerHTML = ''; return; }
     var html = '<h3 class="section-heading">Shared with me</h3>';
@@ -302,7 +303,7 @@ async function mmRenderSharedWithMe(inProgressOnly) {
         }
     });
     html += newBtns;
-    if (!items.length) html += '<p class="memory-empty-msg">No in-progress shared memories.</p>';
+    if (!items.length) html += '<p class="memory-empty-msg">' + (tagF ? 'No shared memories with this tag.' : 'No in-progress shared memories.') + '</p>';
     items.forEach(function(m) {
         var d = m.data;
         html += '<div class="memory-list-row" data-id="' + m.id + '">' +
@@ -316,6 +317,7 @@ async function mmRenderSharedWithMe(inProgressOnly) {
     });
     if (_mmOwnHeadingNeeded()) html += '<h3 class="section-heading">My memories</h3>';
     wrap.innerHTML = html;
+    if (typeof memRenderTagBar === 'function') memRenderTagBar();
 }
 function _mmOwnHeadingNeeded() { return _mmSharedList.length > 0; }
 

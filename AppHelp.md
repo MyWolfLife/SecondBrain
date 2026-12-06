@@ -4761,6 +4761,7 @@ In the Collections list, collections shared with you show **Can edit** or **View
 - Fields: title, when (a date picker as flexible as the Timeline's), date note, location, places, tags, body text, @mentions, people chips (++ trigger), linked URLs, linked memories
 - "In Progress" flag marks memories you are still writing or that have unfinished details
 - Voice-to-text button in the body area -- tap to speak, transcription appends automatically
+- **💭 I remember…** captures a quick one-liner as a "seed" memory; tag chips filter the list
 - Share one memory (**Share…** on its page) or all of them (**Share all…** on the list) with Family, Wife or Guest groups
 
 ### Details
@@ -4772,6 +4773,8 @@ In the Collections list, collections shared with you show **Can edit** or **View
 - **Drag to reorder:** Grab the handle on the left side of any row and drag it to a new position. Order is saved immediately without affecting any other records.
 - **In Progress only toggle:** When checked, hides all completed memories and shows only those marked In Progress. Useful for drafts and memories you are still fleshing out.
 - **+ New Memory:** Opens the create/edit page for a new memory.
+- **💭 I remember…:** Quick capture (also on the home screen). Type or speak a line, tap Save. It becomes a memory tagged **seed**, In Progress, with no date; the first sentence becomes the title. You stay where you are -- flesh it out later.
+- **Tag chips:** Under the header, **All** plus each tag in use with a count (e.g. seed (12)). Tap a tag to show only those memories, including in the Shared with me block; **All** clears it. Works together with In Progress only.
 - **Share all… / Sharing all…:** shares all your memories (with their tags and the links between them) with the groups you pick, as View only or Can edit. New memories you add later are shared too. A backup file downloads first; you stay the owner. **Sharing all…** lets you change who it is shared with or stop sharing (everything, including what others added, comes back to your private memories).
 - **Shared with me:** memories other people shared with you appear in a block above your own, each marked with who shared it and whether you can edit. If someone shared all their memories with you and you can edit, a **+ New memory in …'s memories** button adds one to their set.
 - A 👥 next to a title means that memory is shared.

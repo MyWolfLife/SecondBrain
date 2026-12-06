@@ -22316,3 +22316,8 @@ body.yard-view-only .yard-vo-hide { display: none !important; }
 .tl-col-what { font-weight: 600; min-width: 160px; }
 .tl-col-place { min-width: 120px; }
 .tl-col-notes { color: #6b7280; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Memories list: tag filter chips */
+.mem-tag-bar { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+.mem-tag-bar:empty { display:none; }
+.mem-tag-bar .memory-tag-pill { font:inherit; font-size:0.85rem; cursor:pointer; }

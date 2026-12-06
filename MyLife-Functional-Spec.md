@@ -3083,13 +3083,18 @@ Both routes share the `page-top10list-edit` HTML section.
 **Plan document**: `MemoriesPlan.md`
 
 ### Memories List Page (`#memories`)
-- Header: "Memories" + "+ New Memory" button + "In Progress only" filter toggle
+- Header: "Memories" + **💭 I remember…** + "+ New Memory" button + "In Progress only" filter toggle
+- **Tag filter**: a row of chips under the header — **All** plus one chip per tag in use on the memories shown (mine and Shared with me), each with a count, e.g. `seed (12)`. Picking a tag shows only memories with it (own list and Shared with me block); **All** clears it. Combines with In Progress only (counts follow that toggle). The choice is kept in a module variable (`_memTagFilter`) while moving list ↔ memory (session only; not reset by reloading the list)
 - **Share all…** button (shares all memories; shows "Sharing all…" once shared) and a **Shared with me** block above the list — see Shared Spaces T1
 - Breadcrumb: Thoughts › Memories
 - Each row: drag handle (left) · **In Progress** badge (if `inProgress: true`) · title · date text (subdued)
 - Rows are **draggable** via SortableJS; drag updates `sortOrder` float on the moved doc only — zero other writes
 - "In Progress only" toggle hides rows where `inProgress !== true`
 - Clicking a row navigates to `#memory-edit/:id`
+
+### Quick "I remember…" capture
+- **💭 I remember…** button on the Memories list header and on the home screen (under Check In) → modal with one multi-line box, 🎤 Speak (`initVoiceToText`), Save / Cancel; empty text can't be saved (`memQuickOpen`/`memQuickSave` in memories.js)
+- Save creates one `memories` doc: `body` = text as typed; `title` = first sentence, or first ~60 chars cut at a word boundary + "…"; `tags: ['seed']` (the `seed` tag is added to `memoryTags` where the memory lives if missing); `inProgress: true`; no date (`precision ''`, `sortDate null`, `dateText ''`); `sortOrder` at the bottom; other fields default as for a new memory. Goes where "+ New Memory" goes (my All-memories share when shared). Shows a "Saved" toast and stays on the current page (the list refreshes if open)
 
 ### New Memory Flow (`#memory-create`)
 - Shows a single title input; no Firestore write until title is filled and blurred (or Enter pressed)
