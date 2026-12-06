@@ -722,6 +722,7 @@ Tracks physical collectible inventories. Each collection is a named list with a 
 | Beanie Babies | style, year, hasTags | Name A-Z | name |
 | Ceramic Stadiums | team, year | Name A-Z | name |
 | Books & Magazines | type (Book/Magazine), author, publisher, year, isbn, issueDate | Sort dropdown (Name / Author) → year | title + author |
+| Baseball Cards | brand, year, cardNumber, position, team, jerseyNumber (item name = player name; price paid, est. value, notes, photos are the shared item fields) | Sort dropdown (Player / Team / Year) → year, card #, name | player name + team |
 | Generic | label1/2/3 values (custom labels per collection) | Name A-Z | name |
 
 ### Collection List Page
@@ -730,7 +731,7 @@ Tracks physical collectible inventories. Each collection is a named list with a 
 
 ### Collection Detail Page
 - Item count + total estimated worth in header
-- **Sort by** dropdown above the filter bar for Comics (Name), Records/Albums (Name, Artist) and Books & Magazines (Name, Author); defaults to Name, resets on each visit. Ties break by issue # (Comics) or year (Records, Books), then name; blank numbers sort last. Other types have no dropdown and sort by name. Changing it re-sorts in place and keeps the current filter text.
+- **Sort by** dropdown above the filter bar for Comics (Name), Records/Albums (Name, Artist), Books & Magazines (Name, Author) and Baseball Cards (Player, Team, Year); defaults to Name, resets on each visit. Ties break by issue # (Comics) or year (Records, Books), then name; blank numbers sort last. Other types have no dropdown and sort by name. Changing it re-sorts in place and keeps the current filter text.
 - Client-side filter bar (search field pre-labeled by type, e.g., "Filter by series…")
 - Item rows with: 48×48 thumbnail (if set), name, key field (author/artist/etc.), estimated value
 - Add item (manual) and `+Photo` (LLM identification) buttons

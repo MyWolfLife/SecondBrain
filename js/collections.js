@@ -2,7 +2,7 @@
 // collections.js — Collections Feature
 // Handles tracking of physical collections:
 //   Comics, Records/Albums, Hat Pins, Beanie Babies,
-//   Ceramic Stadiums, and Generic collections.
+//   Ceramic Stadiums, Baseball Cards, and Generic collections.
 //
 // Routes:
 //   #collections          → loadCollectionsPage()
@@ -29,6 +29,7 @@ var COLLECTION_TYPES = [
     'Beanie Babies',
     'Ceramic Stadiums',
     'Books & Magazines',
+    'Baseball Cards',
     'Generic'
 ];
 
@@ -467,6 +468,8 @@ function _loadCollectionPageInner(id) {
                     filterEl.placeholder = 'Filter by artist…';
                 } else if (data.type === 'Books & Magazines') {
                     filterEl.placeholder = 'Filter by title or author…';
+                } else if (data.type === 'Baseball Cards') {
+                    filterEl.placeholder = 'Filter by player or team…';
                 } else {
                     filterEl.placeholder = 'Search by name…';
                 }
@@ -602,6 +605,8 @@ function sortCollectionItems(items, collType, sortBy) {
         var primary = 0;
         if (sortBy === 'artist')      primary = cmpText(td(a, 'artist'), td(b, 'artist'));
         else if (sortBy === 'author') primary = cmpText(td(a, 'author'), td(b, 'author'));
+        else if (sortBy === 'team')   primary = cmpText(td(a, 'team'), td(b, 'team'));
+        else if (sortBy === 'year')   primary = cmpNum(td(a, 'year'), td(b, 'year'));
         else                          primary = cmpText(a.name, b.name);
         if (primary) return primary;
 
@@ -612,6 +617,9 @@ function sortCollectionItems(items, collType, sortBy) {
         if (collType === 'Records/Albums' || collType === 'Books & Magazines') {
             return cmpNum(td(a, 'year'), td(b, 'year')) || cmpText(a.name, b.name);
         }
+        if (collType === 'Baseball Cards') {
+            return cmpNum(td(a, 'year'), td(b, 'year')) || cmpNum(td(a, 'cardNumber'), td(b, 'cardNumber')) || cmpText(a.name, b.name);
+        }
         return 0;
     });
 }
@@ -620,7 +628,8 @@ function sortCollectionItems(items, collType, sortBy) {
 var COLLECTION_SORT_OPTIONS = {
     'Comics':            [['name', 'Name']],
     'Records/Albums':    [['name', 'Name'], ['artist', 'Artist']],
-    'Books & Magazines': [['name', 'Name'], ['author', 'Author']]
+    'Books & Magazines': [['name', 'Name'], ['author', 'Author']],
+    'Baseball Cards':    [['name', 'Player'], ['team', 'Team'], ['year', 'Year']]
 };
 
 /**
@@ -642,6 +651,10 @@ function filterCollectionItems(items, collType, term) {
         if (collType === 'Books & Magazines') {
             return (item.name || '').toLowerCase().indexOf(term) !== -1 ||
                    ((item.typeData && item.typeData.author) || '').toLowerCase().indexOf(term) !== -1;
+        }
+        if (collType === 'Baseball Cards') {
+            return (item.name || '').toLowerCase().indexOf(term) !== -1 ||
+                   ((item.typeData && item.typeData.team) || '').toLowerCase().indexOf(term) !== -1;
         }
         return (item.name || '').toLowerCase().indexOf(term) !== -1;
     });
@@ -676,6 +689,9 @@ function renderCollectionItemsList(items, collType, listEl) {
             keyField = item.typeData.team ? escapeHtml(item.typeData.team) : '';
         } else if (collType === 'Books & Magazines' && item.typeData) {
             keyField = item.typeData.author ? escapeHtml(item.typeData.author) : '';
+        } else if (collType === 'Baseball Cards' && item.typeData) {
+            keyField = [item.typeData.year, item.typeData.brand, item.typeData.cardNumber ? '#' + item.typeData.cardNumber : '']
+                .filter(Boolean).map(function(v) { return escapeHtml(String(v)); }).join(' ');
         }
 
         var worthStr = item.estimatedValue
@@ -720,6 +736,12 @@ function renderCollectionItemTypeFields(collType, typeData, colDoc) {
     if (!container) return;
     container.innerHTML = '';
     typeData = typeData || {};
+
+    // Baseball cards: the item name is the player's name
+    var ciNameLabel = document.querySelector('label[for="ciName"]');
+    if (ciNameLabel) {
+        ciNameLabel.innerHTML = (collType === 'Baseball Cards' ? 'Player Name' : 'Name') + ' <span class="label-required">*</span>';
+    }
 
     if (collType === 'Comics') {
         container.innerHTML =
@@ -849,6 +871,39 @@ function renderCollectionItemTypeFields(collType, typeData, colDoc) {
             '<div class="form-group">' +
                 '<label for="ciIssueDate">Issue Date <span class="label-optional">(magazines)</span></label>' +
                 '<input type="text" id="ciIssueDate" placeholder="e.g., March 1987" value="' + escapeHtml(typeData.issueDate || '') + '">' +
+            '</div>';
+
+    } else if (collType === 'Baseball Cards') {
+        container.innerHTML =
+            '<div class="form-row">' +
+                '<div class="form-group">' +
+                    '<label for="ciBrand">Brand / Set</label>' +
+                    '<input type="text" id="ciBrand" placeholder="e.g., Topps, Donruss" value="' + escapeHtml(typeData.brand || '') + '">' +
+                '</div>' +
+                '<div class="form-group">' +
+                    '<label for="ciYear">Year</label>' +
+                    '<input type="number" id="ciYear" placeholder="e.g., 1989" value="' + escapeHtml(String(typeData.year || '')) + '">' +
+                '</div>' +
+            '</div>' +
+            '<div class="form-row">' +
+                '<div class="form-group">' +
+                    '<label for="ciCardNumber">Card #</label>' +
+                    '<input type="text" id="ciCardNumber" placeholder="e.g., 220" value="' + escapeHtml(String(typeData.cardNumber || '')) + '">' +
+                '</div>' +
+                '<div class="form-group">' +
+                    '<label for="ciPosition">Position</label>' +
+                    '<input type="text" id="ciPosition" placeholder="e.g., SS, Pitcher" value="' + escapeHtml(typeData.position || '') + '">' +
+                '</div>' +
+            '</div>' +
+            '<div class="form-row">' +
+                '<div class="form-group">' +
+                    '<label for="ciTeam">Team</label>' +
+                    '<input type="text" id="ciTeam" placeholder="e.g., Baltimore Orioles" value="' + escapeHtml(typeData.team || '') + '">' +
+                '</div>' +
+                '<div class="form-group">' +
+                    '<label for="ciJerseyNumber">Jersey #</label>' +
+                    '<input type="text" id="ciJerseyNumber" placeholder="e.g., 8" value="' + escapeHtml(String(typeData.jerseyNumber || '')) + '">' +
+                '</div>' +
             '</div>';
 
     } else if (collType === 'Generic') {
@@ -998,6 +1053,13 @@ function handleCollectionItemModalSave() {
         typeData.year      = (document.getElementById('ciYear')      ? document.getElementById('ciYear').value.trim()           : '');
         typeData.isbn      = (document.getElementById('ciIsbn')      ? document.getElementById('ciIsbn').value.trim()          : '');
         typeData.issueDate = (document.getElementById('ciIssueDate') ? document.getElementById('ciIssueDate').value.trim()      : '');
+    } else if (collType === 'Baseball Cards') {
+        typeData.brand        = (document.getElementById('ciBrand')        ? document.getElementById('ciBrand').value.trim()        : '');
+        typeData.year         = (document.getElementById('ciYear')         ? document.getElementById('ciYear').value.trim()         : '');
+        typeData.cardNumber   = (document.getElementById('ciCardNumber')   ? document.getElementById('ciCardNumber').value.trim()   : '');
+        typeData.position     = (document.getElementById('ciPosition')     ? document.getElementById('ciPosition').value.trim()     : '');
+        typeData.team         = (document.getElementById('ciTeam')         ? document.getElementById('ciTeam').value.trim()         : '');
+        typeData.jerseyNumber = (document.getElementById('ciJerseyNumber') ? document.getElementById('ciJerseyNumber').value.trim() : '');
     } else if (collType === 'Generic') {
         typeData.value1 = (document.getElementById('ciValue1') ? document.getElementById('ciValue1').value.trim() : '');
         typeData.value2 = (document.getElementById('ciValue2') ? document.getElementById('ciValue2').value.trim() : '');
@@ -1206,6 +1268,13 @@ function renderCollectionItemInfoCard(infoCard, itemData, colData) {
         if (typeData.year)      rows.push(['Year',       escapeHtml(String(typeData.year))]);
         if (typeData.isbn)      rows.push(['ISBN',       escapeHtml(typeData.isbn)]);
         if (typeData.issueDate) rows.push(['Issue Date', escapeHtml(typeData.issueDate)]);
+    } else if (collType === 'Baseball Cards') {
+        if (typeData.brand)        rows.push(['Brand / Set', escapeHtml(typeData.brand)]);
+        if (typeData.year)         rows.push(['Year',        escapeHtml(String(typeData.year))]);
+        if (typeData.cardNumber)   rows.push(['Card #',      escapeHtml(String(typeData.cardNumber))]);
+        if (typeData.position)     rows.push(['Position',    escapeHtml(typeData.position)]);
+        if (typeData.team)         rows.push(['Team',        escapeHtml(typeData.team)]);
+        if (typeData.jerseyNumber) rows.push(['Jersey #',    escapeHtml(String(typeData.jerseyNumber))]);
     } else if (collType === 'Generic') {
         var l1 = colData.label1 || 'Label 1';
         var l2 = colData.label2 || 'Label 2';
@@ -1643,6 +1712,24 @@ function getCollectionIdPrompt(collType) {
         ]).join('\n');
     }
 
+    if (collType === 'Baseball Cards') {
+        return base.concat([
+            'You are a baseball card identification assistant. Analyze the card image (front, and back if shown).',
+            'Return this exact JSON:',
+            '{ "name": "", "brand": "", "year": "", "cardNumber": "", "position": "", "team": "", "jerseyNumber": "", "estimatedValue": "", "additionalMessage": "" }',
+            '',
+            '- name: the player\'s full name',
+            '- brand: the card maker/set, e.g. "Topps", "Donruss", "Fleer", or "" if unknown',
+            '- year: 4-digit card year string, or "" if unknown',
+            '- cardNumber: the card number printed on the card (usually on the back), or "" if not visible',
+            '- position: the player\'s position, e.g. "SS", "Pitcher", or "" if unknown',
+            '- team: the team shown on the card, or "" if unknown',
+            '- jerseyNumber: the player\'s jersey number if printed or known for that card, or ""',
+            '- estimatedValue: estimated collector value as a number string, or "" if unknown',
+            '- additionalMessage: note any issues. Leave "" if none.'
+        ]).join('\n');
+    }
+
     if (collType === 'Books & Magazines') {
         return base.concat([
             'You are a book and magazine identification assistant. Analyze the cover image.',
@@ -1827,6 +1914,15 @@ async function collectionAutoSaveFromLlm(parsed, images, collectionId, collType)
             team: (parsed.team || '').trim(),
             year: ''
         };
+    } else if (collType === 'Baseball Cards') {
+        typeData = {
+            brand:        (parsed.brand        || '').trim(),
+            year:         String(parsed.year   || '').trim(),
+            cardNumber:   String(parsed.cardNumber   || '').trim(),
+            position:     (parsed.position     || '').trim(),
+            team:         (parsed.team         || '').trim(),
+            jerseyNumber: String(parsed.jerseyNumber || '').trim()
+        };
     } else if (collType === 'Books & Magazines') {
         typeData = {
             type:      (parsed.type      || '').trim(),
@@ -1913,6 +2009,13 @@ function collectionShowResultModal(parsed, collType, identified) {
         if (parsed.hasTags) rows.push(['Has Tags', parsed.hasTags]);
     } else if (collType === 'Ceramic Stadiums') {
         if (parsed.team) rows.push(['Team', parsed.team]);
+    } else if (collType === 'Baseball Cards') {
+        if (parsed.brand)        rows.push(['Brand / Set', parsed.brand]);
+        if (parsed.year)         rows.push(['Year',        String(parsed.year)]);
+        if (parsed.cardNumber)   rows.push(['Card #',      String(parsed.cardNumber)]);
+        if (parsed.position)     rows.push(['Position',    parsed.position]);
+        if (parsed.team)         rows.push(['Team',        parsed.team]);
+        if (parsed.jerseyNumber) rows.push(['Jersey #',    String(parsed.jerseyNumber)]);
     } else if (collType === 'Books & Magazines') {
         if (parsed.type)      rows.push(['Type',       parsed.type]);
         if (parsed.author)    rows.push(['Author',     parsed.author]);

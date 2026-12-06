@@ -4545,7 +4545,7 @@ All fields are optional. Policy type is a combo box (pick or type your own). Pre
 ## screen:collections
 
 ### Quick Help
-- Track physical collectible inventories: comics, records, hats, hat pins, Beanie Babies, Ceramic Stadiums, books/magazines, or any custom Generic collection
+- Track physical collectible inventories: comics, records, hats, hat pins, Beanie Babies, Ceramic Stadiums, baseball cards, books/magazines, or any custom Generic collection
 - Each collection is typed -- type-specific fields auto-appear for each item (series + issue # for comics, artist + album for records, etc.)
 - Use **+ From Photo** to let the AI identify and log collectibles from photos
 - Items support photos, acquired date, price paid, estimated value, location reference, and notes
@@ -4588,11 +4588,12 @@ In the Collections list, collections shared with you show **Can edit** or **View
 | Beanie Babies | Style, Year, Has Tags (checkbox) | Name A-Z | Name |
 | Ceramic Stadiums | Team, Year | Name A-Z | Name |
 | Books & Magazines | Type (Book/Magazine), Author, Publisher, Year, ISBN, Issue Date | Sort by Name or Author → Year | Title + Author |
+| Baseball Cards | Brand / Set (Topps, Donruss…), Year, Card #, Position, Team, Jersey #. The item name is the player's name. | Sort by Player, Team or Year | Player or Team |
 | Generic | Three custom-labeled fields (you name them) | Name A-Z | Name |
 
 **Collection detail page:**
 - Header shows item count and total estimated worth.
-- **Sort by** -- dropdown at the top for Comics (Name), Records/Albums (Name or Artist) and Books & Magazines (Name or Author). Items with the same value are then ordered by issue # (comics) or year (records, books). Other collection types always sort by name.
+- **Sort by** -- dropdown at the top for Comics (Name), Records/Albums (Name or Artist), Books & Magazines (Name or Author) and Baseball Cards (Player, Team or Year). Items with the same value are then ordered by issue # (comics) or year (records, books). Other collection types always sort by name.
 - **Filter bar** -- pre-labeled based on type ("Filter by series...", "Filter by artist...", etc.). Client-side search within the current collection.
 - Item rows show: 48×48 thumbnail, name, key field (series/artist/style/team/author), estimated value.
 - **+ Add Item** -- opens the item form with type-specific fields injected automatically.
