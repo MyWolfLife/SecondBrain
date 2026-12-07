@@ -735,6 +735,7 @@ Tracks physical collectible inventories. Each collection is a named list with a 
 - Client-side filter bar (search field pre-labeled by type, e.g., "Filter by series…")
 - Item rows with: 48×48 thumbnail (if set), name, key field (author/artist/etc.), estimated value
 - Add item (manual) and `+Photo` (LLM identification) buttons
+- Baseball Cards `+Photo`: staging title is "Front first, then Add Another for back"; the prompt treats image 1 as the front and image 2 as the back of one card. Both are saved; the front becomes the thumbnail
 
 ### Collection Item Detail Page
 - Full type-specific fields in an info card

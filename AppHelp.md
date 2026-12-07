@@ -4611,7 +4611,8 @@ In the Collections list, collections shared with you show **Can edit** or **View
 
 **AI photo identification:**
 - On the collection detail page, tap **+ From Photo**.
-- Select photos of the item (can be multiple angles).
+- Select photos of the item (can be multiple angles). Tap **Add Another** for each extra photo, then **Send to AI**.
+- **Baseball cards:** take the front first, tap **Add Another** for the back, then send. Both sides are read together and saved on the card; the front is the thumbnail.
 - The LLM receives the photos and your collection type, then returns structured fields appropriate to that type.
 - The item is auto-saved with the fields filled in and photos attached.
 - A result modal confirms what was saved and offers an "Another" button to immediately identify the next item.

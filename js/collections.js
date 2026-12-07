@@ -493,7 +493,7 @@ function _loadCollectionPageInner(id) {
                 newPhotoBtn.addEventListener('click', (function(collId, collTypeVal) {
                     return function() {
                         _collPicContext = { collectionId: collId, collType: collTypeVal };
-                        openLlmPhotoStaging('Add ' + (collTypeVal || 'Collection') + ' Photo', function(images) {
+                        openLlmPhotoStaging(collectionStagingTitle(collTypeVal), function(images) {
                             collectionSendToLlm(images);
                         });
                     };
@@ -1599,7 +1599,7 @@ document.addEventListener('DOMContentLoaded', function() {
             closeModal('collectionFromPicResultModal');
             if (!_collPicContext) return;
             var ctx = _collPicContext; // keep context
-            openLlmPhotoStaging('Add ' + (ctx.collType || 'Collection') + ' Photo', function(images) {
+            openLlmPhotoStaging(collectionStagingTitle(ctx.collType), function(images) {
                 collectionSendToLlm(images);
             });
         });
@@ -1612,6 +1612,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
 /** Context for the active +Photo session (set when user clicks +Photo). */
 var _collPicContext = null;
+
+/** Title for the photo staging modal. Baseball cards prompt for both sides. */
+function collectionStagingTitle(collType) {
+    if (collType === 'Baseball Cards') return 'Front first, then Add Another for back';
+    return 'Add ' + (collType || 'Collection') + ' Photo';
+}
 
 /**
  * Check Firestore for LLM config; show/hide the +Photo button accordingly.
@@ -1714,7 +1720,9 @@ function getCollectionIdPrompt(collType) {
 
     if (collType === 'Baseball Cards') {
         return base.concat([
-            'You are a baseball card identification assistant. Analyze the card image (front, and back if shown).',
+            'You are a baseball card identification assistant.',
+            'The images are of ONE card: the first is the front and the second, if present, is the back.',
+            'Combine both sides into a single answer. Card number, year and position are usually on the back.',
             'Return this exact JSON:',
             '{ "name": "", "brand": "", "year": "", "cardNumber": "", "position": "", "team": "", "jerseyNumber": "", "estimatedValue": "", "additionalMessage": "" }',
             '',
